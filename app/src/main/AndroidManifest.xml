@@ -36,8 +36,13 @@
         </intent>
     </queries>
 
-    <!-- Only for the weather in Notchi, and only once it is switched on there: see notch/Weather.kt. Nothing else goes out. -->
+    <!-- For two things only: the weather in Notchi, once it is switched on there (notch/Weather.kt), and new versions (Updates.kt). -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- The app updates itself, and only when the person presses the button for it. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="false"
@@ -45,7 +50,7 @@
         android:label="Flix Desk"
         android:supportsRtl="true"
         android:theme="@style/App"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="${cleartext}">
 
         <activity
             android:name=".MainActivity"
@@ -96,6 +101,12 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <service
+            android:name=".UpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".UpdateReceiver" android:exported="false" />
 
         <service
             android:name=".alerts.AdhanService"

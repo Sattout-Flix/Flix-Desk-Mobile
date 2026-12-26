@@ -125,6 +125,9 @@ fun Settings(store: Store, version: Int, go: (String) -> Unit) {
     ), store.int("saying_every", 180)) { store.set("saying_every", it) }
 
     Line(store.tr("المظهر", "Appearance"), store.tr("الأشكال بالصور، واللون، واللغة", "Styles with pictures, colour, language"), { go("look") }) { Glyph("look", g.gold, 26.dp) }
+    val new = remember(version) { com.flix.deskmobile.Updates.found(store) }
+    Line(store.tr("التحديثات", "Updates"), if (new != null) store.tr("في تحديث جديد: \u200e${new.version}\u200e", "Update available: ${new.version}") else store.tr("نسختك \u200e${com.flix.deskmobile.Updates.mine}\u200e", "Version ${com.flix.deskmobile.Updates.mine}"),
+        { go("update") }) { Glyph("update", if (new != null) g.accentText else g.gold, 26.dp) }
     Spacer(Modifier.height(4.dp))
 
     if (city) CitySheet(store) { city = false }

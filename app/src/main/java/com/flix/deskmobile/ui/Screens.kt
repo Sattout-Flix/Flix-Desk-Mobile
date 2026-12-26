@@ -42,6 +42,7 @@ fun Screen(store: Store, version: Int, page: String, go: (String) -> Unit) {
                     page == "calendar" -> Page { HijriPage(store) }
                     page.startsWith("widgets") -> WidgetSettings(store, version, page.substringAfter('_', ""))
                     page == "settings" -> Page { Settings(store, version, go) }
+                    page == "update" -> Page { UpdatePage(store, version) }
                     page == "look" -> Page { LookPage(store) }
                     page == "notch" -> NotchSettings(store, version)
                     page == "friend" -> FriendSettings(store, version)

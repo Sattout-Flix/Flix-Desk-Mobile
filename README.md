@@ -11,7 +11,7 @@
 |:---:|:---:|:---:|:---:|:---:|
 | 11 looks, 41 outfits, 204 pieces | music, prayers, weather, tasks… | in several styles, with your colours | or a sound file of your own | about 11 MB |
 
-![Version](https://img.shields.io/badge/Version-0.8.0-ff7a00?style=for-the-badge&labelColor=11141c)
+![Version](https://img.shields.io/badge/Version-0.9.0-ff7a00?style=for-the-badge&labelColor=11141c)
 ![Android 12 and newer](https://img.shields.io/badge/Android-12+-ff7a00?style=for-the-badge&labelColor=11141c)
 ![No ads](https://img.shields.io/badge/Ads-none-ff7a00?style=for-the-badge&labelColor=11141c)
 [![License](https://img.shields.io/badge/License-GPL--3.0-ff7a00?style=for-the-badge&labelColor=11141c)](LICENSE)
@@ -68,12 +68,23 @@ Everything comes in light and dark, in Arabic (right to left) and in English.
 - He and Notchi stop when the screen goes off. He also hides in games, in full screen and while you type.
 - In a test on an S26 Ultra, both together took about 3 % of one processor core with the screen on.
 
+## Updates
+
+When there is a new version you get a notification, and a card on the first page says so. Nothing is downloaded or installed until you press the button.
+
+- **It looks twice a day**, when the phone is connected anyway, and tells you of each version once.
+- **Only a whole file is used.** Its size and SHA-256 have to match what the release says, and Android takes it only with the same signature.
+- **Your settings stay.** A notification tells you when it is done, and what is new.
+
+You can switch it off under *Settings → Updates*.
+
 ## Privacy
 
 No account, no ads, and nothing about you is collected. Your city and location, notes, tasks and notifications stay on the phone.
 
 | Goes online for | To |
 |---|---|
+| New versions, until you switch that off | github.com |
 | The weather in Notchi, only once you switch it on: the rounded place of your city | api.open-meteo.com |
 
 Every permission is asked for only when a part needs it, with a sentence why. There is no accessibility service.
@@ -103,8 +114,10 @@ powershell -ExecutionPolicy Bypass -File native\build.ps1
 |---|---|
 | `app` | The app (Kotlin and Jetpack Compose) |
 | `native` | How Mishmish is drawn, dressed and moved (Rust), from the PC program |
-| `tools` | Checks of the prayer times and of the Quran's text |
+| `tools` | Puts out new versions; checks of the prayer times and of the Quran's text |
 | `design` | The first sketches |
+
+**A new release:** `node tools/release.js version 0.9.1`, write what is new in `news.json`, then `node tools/release.js build`, commit, and `node tools/release.js publish`. Every phone with the app hears of it.
 
 `assembleEmulator` makes the same app for the emulator. The builds are signed with the debug key of the computer they are made on, so an update has to come from the same one.
 

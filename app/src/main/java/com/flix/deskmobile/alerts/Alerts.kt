@@ -63,6 +63,7 @@ object Alerts {
         channel(BEFORE, s.tr("تذكير قبل الصلاة", "Before prayer"), NotificationManager.IMPORTANCE_DEFAULT, true)
         channel(ADHKAR, s.tr("الأذكار والورد", "Adhkar and wird"), NotificationManager.IMPORTANCE_DEFAULT, false)
         channel(SAYING, s.tr("آيات وأحاديث", "Sayings"), NotificationManager.IMPORTANCE_LOW, false)
+        channel("update", s.tr("تحديثات التطبيق", "Updates of the app"), NotificationManager.IMPORTANCE_DEFAULT, true)
     }
 
     fun open(c: Context, page: String): PendingIntent = PendingIntent.getActivity(
@@ -147,6 +148,7 @@ object Alerts {
         com.flix.deskmobile.notch.NotchService.sync(c)
         com.flix.deskmobile.notch.Everyday.schedule(c)
         com.flix.deskmobile.friend.FriendService.sync(c)
+        com.flix.deskmobile.Updates.plan(s)
         refresh(c)
     }
 
@@ -237,7 +239,10 @@ class AlarmReceiver : BroadcastReceiver() {
 
 /** Restart, clock or time zone change, app update. */
 class SystemReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = Alerts.schedule(context)
+    override fun onReceive(context: Context, intent: Intent) {
+        Alerts.schedule(context)
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) com.flix.deskmobile.Updates.arrived(Store(context))
+    }
 }
 
 /** Plays the adhan, or vibrates for it, with a stop button. */

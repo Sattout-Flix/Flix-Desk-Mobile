@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         Alerts.schedule(this)
+        Updates.glance(Store(this))
     }
 
     override fun onStop() {

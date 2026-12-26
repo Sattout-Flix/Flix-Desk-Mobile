@@ -369,6 +369,7 @@ fun DrawScope.glyph(name: String, color: Color) {
         }
         "settings" -> { drawCircle(color, 6f * u, p(12f, 12f), style = line); drawCircle(color, 2.2f * u, p(12f, 12f), style = line); rays(12f, 12f, 7.4f, 9.6f, 0, 315) }
         "look" -> { drawCircle(color, 9.2f * u, p(12f, 12f), style = line); drawArc(color, 90f, 180f, true, p(5.6f, 5.6f), Size(12.8f * u, 12.8f * u)) }
+        "update" -> { seg(12f, 3.6f, 12f, 14.6f); path { moveTo(7.4f * u, 10.2f * u); lineTo(12f * u, 14.8f * u); lineTo(16.6f * u, 10.2f * u) }; path { moveTo(4f * u, 15.6f * u); lineTo(4f * u, 18f * u); quadraticTo(4f * u, 20.4f * u, 6.4f * u, 20.4f * u); lineTo(17.6f * u, 20.4f * u); quadraticTo(20f * u, 20.4f * u, 20f * u, 18f * u); lineTo(20f * u, 15.6f * u) } }
         "play" -> path(true) { moveTo(8f * u, 5f * u); lineTo(19f * u, 12f * u); lineTo(8f * u, 19f * u); close() }
         "stop" -> drawRoundRect(color, p(6.5f, 6.5f), Size(11 * u, 11 * u), androidx.compose.ui.geometry.CornerRadius(2f * u))
         "mark" -> path { moveTo(7f * u, 4f * u); lineTo(17f * u, 4f * u); lineTo(17f * u, 20f * u); lineTo(12f * u, 16f * u); lineTo(7f * u, 20f * u); close() }

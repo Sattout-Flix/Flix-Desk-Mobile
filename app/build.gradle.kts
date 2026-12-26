@@ -3,6 +3,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// The one place where the version stands: tools/release.js writes it. Its number for Android follows from it.
+val version = "0.9.0"
+// Another place can be named to try updates out: -Pflix.releases=http://10.0.2.2:8123
+val releases = providers.gradleProperty("flix.releases").getOrElse("https://github.com/Sattout-Flix/Flix-Desk-Mobile/releases")
+
 android {
     namespace = "com.flix.deskmobile"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -10,8 +15,10 @@ android {
         applicationId = "com.flix.deskmobile"
         minSdk = 31
         targetSdk = 37
-        versionCode = 11
-        versionName = "0.8.0"
+        versionCode = version.split(".").fold(0) { all, part -> all * 100 + part.toInt() }
+        versionName = version
+        buildConfigField("String", "RELEASES", "\"$releases\"")
+        manifestPlaceholders["cleartext"] = releases.startsWith("http://")
     }
     buildTypes {
         // What goes on the phone: smaller, quicker and lighter on the battery. It is signed like the one for trying things
@@ -29,7 +36,7 @@ android {
             ndk { abiFilters.clear(); abiFilters += "x86_64" }
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

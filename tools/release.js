@@ -1,0 +1,40 @@
+// Puts out a new version, so that every phone with the app hears of it:
+//   node tools/release.js version 0.9.1   writes the number; then say what is new in news.json
+//   node tools/release.js build           builds it, and puts the files of the release into build/release
+//   node tools/release.js publish         puts them on GitHub. From then on people are told.
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
+const root = path.join(__dirname, '..'), at = (...f) => path.join(root, ...f), out = at('build', 'release');
+const stop = text => { console.error(text); process.exit(1); };
+const run = (what, ...args) => execFileSync(what, args, { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] }).toString().trim();
+const gradle = at('app', 'build.gradle.kts'), place = /^val version = "([\d.]+)"/m, name = 'Flix-Desk.apk';
+const [what, wanted = ''] = process.argv.slice(2), version = fs.readFileSync(gradle, 'utf8').match(place)[1];
+// Each part has two digits in the number that Android goes by.
+const number = v => v.split('.').reduce((all, part) => all * 100 + +part, 0), good = v => /^\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(v);
+
+if (what === 'version') {
+  if (!good(wanted)) stop('which version? such as 0.9.1');
+  if (number(wanted) <= number(version)) stop(`${wanted} is not newer than ${version}`);
+  fs.writeFileSync(gradle, fs.readFileSync(gradle, 'utf8').replace(place, `val version = "${wanted}"`));
+  console.log(`${wanted}. Now its news: news.json.`);
+} else if (what === 'build') {
+  const news = JSON.parse(fs.readFileSync(at('news.json'), 'utf8'))[version];
+  if (!news?.ar?.length || !news.en?.length) stop(`news.json says nothing about ${version}`);
+  // By its whole path, as this folder may have spaces in its name.
+  const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin', 'java') : 'java';
+  run(java, '-cp', at('gradle', 'wrapper', 'gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain', 'assembleRelease', '-q', '--console=plain', ...process.argv.slice(3));
+  const file = fs.readFileSync(at('app', 'build', 'outputs', 'apk', 'release', 'app-release.apk')), sha256 = crypto.createHash('sha256').update(file).digest('hex');
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(out, { recursive: true });
+  const put = (f, text) => fs.writeFileSync(path.join(out, f), text), list = all => all.map(([title, text]) => `- **${title}**: ${text}`).join('\n');
+  put(name, file);
+  // What the app on a phone reads (Updates.kt).
+  put('latest.json', JSON.stringify({ version, size: file.length, sha256, news }) + '\n');
+  put('notes.md', `<div dir="rtl">\n\n${list(news.ar)}\n\n</div>\n\n${list(news.en)}\n\n---\n\n**${name}** is all you need. From 0.9.0 on the app finds a new version by itself, and your settings stay.\n\nSHA-256: \`${sha256}\`\n`);
+  console.log(`${version}: ${file.length} bytes, ${sha256}`);
+} else if (what === 'publish') {
+  const told = JSON.parse(fs.readFileSync(path.join(out, 'latest.json'), 'utf8')), file = fs.readFileSync(path.join(out, name));
+  if (told.version !== version || told.sha256 !== crypto.createHash('sha256').update(file).digest('hex')) stop('build it first');
+  if (run('git', 'status', '--porcelain')) stop('there are changes that are not committed');
+  run('git', 'push', '-q');
+  console.log(run('gh', 'release', 'create', `v${version}`, path.join(out, name), path.join(out, 'latest.json'), '--title', `Flix Desk ${version}`, '--notes-file', path.join(out, 'notes.md'), '--target', run('git', 'rev-parse', 'HEAD')));
+} else stop('version, build or publish');

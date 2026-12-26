@@ -125,6 +125,7 @@ fun Home(store: Store, version: Int, go: (String) -> Unit) {
         }
     }) {
         NotificationAsk(store)
+        UpdateNote(store, version, go)
         Muted(store)
         if (!store.chosen) Card(lit = true, onClick = { choosing = true }) {
             Text(store.tr("اختر مدينتك لتكون الأوقات صحيحة ←", "Choose your city for correct times →"), fontSize = 18.sp)
