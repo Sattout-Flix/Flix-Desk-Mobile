@@ -1,0 +1,111 @@
+makkah	مكة المكرمة	Makkah	21.4225	39.8262	Asia/Riyadh	makkah
+madinah	المدينة المنورة	Madinah	24.4672	39.6024	Asia/Riyadh	makkah
+riyadh	الرياض	Riyadh	24.7136	46.6753	Asia/Riyadh	makkah
+jeddah	جدة	Jeddah	21.4858	39.1925	Asia/Riyadh	makkah
+dammam	الدمام	Dammam	26.4207	50.0888	Asia/Riyadh	makkah
+khobar	الخبر	Khobar	26.2172	50.1971	Asia/Riyadh	makkah
+hofuf	الأحساء	Al-Ahsa	25.3833	49.5833	Asia/Riyadh	makkah
+taif	الطائف	Taif	21.2703	40.4158	Asia/Riyadh	makkah
+abha	أبها	Abha	18.2164	42.5053	Asia/Riyadh	makkah
+tabuk	تبوك	Tabuk	28.3835	36.5662	Asia/Riyadh	makkah
+buraidah	بريدة	Buraidah	26.326	43.975	Asia/Riyadh	makkah
+hail	حائل	Hail	27.5114	41.7208	Asia/Riyadh	makkah
+jazan	جازان	Jazan	16.8892	42.5511	Asia/Riyadh	makkah
+najran	نجران	Najran	17.5656	44.2289	Asia/Riyadh	makkah
+yanbu	ينبع	Yanbu	24.0895	38.0618	Asia/Riyadh	makkah
+dubai	دبي	Dubai	25.2048	55.2708	Asia/Dubai	dubai
+abudhabi	أبوظبي	Abu Dhabi	24.4539	54.3773	Asia/Dubai	dubai
+sharjah	الشارقة	Sharjah	25.3463	55.4209	Asia/Dubai	dubai
+alain	العين	Al Ain	24.2075	55.7447	Asia/Dubai	dubai
+kuwait	الكويت	Kuwait City	29.3759	47.9774	Asia/Kuwait	kuwait
+doha	الدوحة	Doha	25.2854	51.531	Asia/Qatar	qatar
+manama	المنامة	Manama	26.2285	50.586	Asia/Bahrain	makkah
+muscat	مسقط	Muscat	23.588	58.3829	Asia/Muscat	mwl
+sanaa	صنعاء	Sanaa	15.3694	44.191	Asia/Aden	makkah
+aden	عدن	Aden	12.7855	45.0187	Asia/Aden	makkah
+baghdad	بغداد	Baghdad	33.3152	44.3661	Asia/Baghdad	mwl
+basra	البصرة	Basra	30.5085	47.7804	Asia/Baghdad	mwl
+mosul	الموصل	Mosul	36.3489	43.1577	Asia/Baghdad	mwl
+erbil	أربيل	Erbil	36.1911	44.0092	Asia/Baghdad	mwl
+najaf	النجف	Najaf	31.996	44.3148	Asia/Baghdad	mwl
+amman	عمّان	Amman	31.9539	35.9106	Asia/Amman	jordan
+irbid	إربد	Irbid	32.5556	35.85	Asia/Amman	jordan
+zarqa	الزرقاء	Zarqa	32.0728	36.088	Asia/Amman	jordan
+jerusalem	القدس	Jerusalem	31.7683	35.2137	Asia/Jerusalem	jordan
+gaza	غزة	Gaza	31.5017	34.4668	Asia/Gaza	jordan
+hebron	الخليل	Hebron	31.5326	35.0998	Asia/Hebron	jordan
+nablus	نابلس	Nablus	32.2211	35.2544	Asia/Hebron	jordan
+damascus	دمشق	Damascus	33.5138	36.2765	Asia/Damascus	mwl
+aleppo	حلب	Aleppo	36.2021	37.1343	Asia/Damascus	mwl
+homs	حمص	Homs	34.7324	36.7137	Asia/Damascus	mwl
+beirut	بيروت	Beirut	33.8938	35.5018	Asia/Beirut	mwl
+tripolilb	طرابلس (لبنان)	Tripoli, Lebanon	34.4367	35.8497	Asia/Beirut	mwl
+cairo	القاهرة	Cairo	30.0444	31.2357	Africa/Cairo	egypt
+giza	الجيزة	Giza	30.0131	31.2089	Africa/Cairo	egypt
+alexandria	الإسكندرية	Alexandria	31.2001	29.9187	Africa/Cairo	egypt
+mansoura	المنصورة	Mansoura	31.0409	31.3785	Africa/Cairo	egypt
+tanta	طنطا	Tanta	30.7865	31.0004	Africa/Cairo	egypt
+portsaid	بورسعيد	Port Said	31.2653	32.3019	Africa/Cairo	egypt
+luxor	الأقصر	Luxor	25.6872	32.6396	Africa/Cairo	egypt
+aswan	أسوان	Aswan	24.0889	32.8998	Africa/Cairo	egypt
+khartoum	الخرطوم	Khartoum	15.5007	32.5599	Africa/Khartoum	egypt
+tripoli	طرابلس (ليبيا)	Tripoli, Libya	32.8872	13.1913	Africa/Tripoli	egypt
+benghazi	بنغازي	Benghazi	32.1167	20.0667	Africa/Tripoli	egypt
+tunis	تونس	Tunis	36.8065	10.1815	Africa/Tunis	mwl
+sfax	صفاقس	Sfax	34.7406	10.7603	Africa/Tunis	mwl
+algiers	الجزائر	Algiers	36.7538	3.0588	Africa/Algiers	mwl
+oran	وهران	Oran	35.6971	-0.6308	Africa/Algiers	mwl
+constantine	قسنطينة	Constantine	36.365	6.6147	Africa/Algiers	mwl
+casablanca	الدار البيضاء	Casablanca	33.5731	-7.5898	Africa/Casablanca	morocco
+rabat	الرباط	Rabat	34.0209	-6.8416	Africa/Casablanca	morocco
+marrakesh	مراكش	Marrakesh	31.6295	-7.9811	Africa/Casablanca	morocco
+fes	فاس	Fes	34.0181	-5.0078	Africa/Casablanca	morocco
+tangier	طنجة	Tangier	35.7595	-5.834	Africa/Casablanca	morocco
+agadir	أكادير	Agadir	30.4278	-9.5981	Africa/Casablanca	morocco
+nouakchott	نواكشوط	Nouakchott	18.0735	-15.9582	Africa/Nouakchott	mwl
+mogadishu	مقديشو	Mogadishu	2.0469	45.3182	Africa/Mogadishu	mwl
+djibouti	جيبوتي	Djibouti	11.5721	43.1456	Africa/Djibouti	mwl
+istanbul	إسطنبول	Istanbul	41.0082	28.9784	Europe/Istanbul	turkey
+ankara	أنقرة	Ankara	39.9334	32.8597	Europe/Istanbul	turkey
+izmir	إزمير	Izmir	38.4237	27.1428	Europe/Istanbul	turkey
+bursa	بورصة	Bursa	40.1885	29.061	Europe/Istanbul	turkey
+tehran	طهران	Tehran	35.6892	51.389	Asia/Tehran	mwl
+karachi	كراتشي	Karachi	24.8607	67.0011	Asia/Karachi	karachi
+lahore	لاهور	Lahore	31.5204	74.3587	Asia/Karachi	karachi
+islamabad	إسلام آباد	Islamabad	33.6844	73.0479	Asia/Karachi	karachi
+kabul	كابل	Kabul	34.5553	69.2075	Asia/Kabul	karachi
+delhi	دلهي	Delhi	28.6139	77.209	Asia/Kolkata	karachi
+mumbai	مومباي	Mumbai	19.076	72.8777	Asia/Kolkata	karachi
+hyderabad	حيدر آباد	Hyderabad	17.385	78.4867	Asia/Kolkata	karachi
+dhaka	دكا	Dhaka	23.8103	90.4125	Asia/Dhaka	karachi
+jakarta	جاكرتا	Jakarta	-6.2088	106.8456	Asia/Jakarta	sea
+kualalumpur	كوالالمبور	Kuala Lumpur	3.139	101.6869	Asia/Kuala_Lumpur	sea
+singapore	سنغافورة	Singapore	1.3521	103.8198	Asia/Singapore	sea
+lagos	لاغوس	Lagos	6.5244	3.3792	Africa/Lagos	mwl
+kano	كانو	Kano	12.0022	8.592	Africa/Lagos	mwl
+dakar	داكار	Dakar	14.7167	-17.4677	Africa/Dakar	mwl
+london	لندن	London	51.5074	-0.1278	Europe/London	mwl
+birmingham	برمنغهام	Birmingham	52.4862	-1.8904	Europe/London	mwl
+manchester	مانشستر	Manchester	53.4808	-2.2426	Europe/London	mwl
+paris	باريس	Paris	48.8566	2.3522	Europe/Paris	mwl
+marseille	مارسيليا	Marseille	43.2965	5.3698	Europe/Paris	mwl
+lyon	ليون	Lyon	45.764	4.8357	Europe/Paris	mwl
+berlin	برلين	Berlin	52.52	13.405	Europe/Berlin	mwl
+hamburg	هامبورغ	Hamburg	53.5511	9.9937	Europe/Berlin	mwl
+munich	ميونخ	Munich	48.1351	11.582	Europe/Berlin	mwl
+frankfurt	فرانكفورت	Frankfurt	50.1109	8.6821	Europe/Berlin	mwl
+amsterdam	أمستردام	Amsterdam	52.3676	4.9041	Europe/Amsterdam	mwl
+brussels	بروكسل	Brussels	50.8503	4.3517	Europe/Brussels	mwl
+stockholm	ستوكهولم	Stockholm	59.3293	18.0686	Europe/Stockholm	mwl
+madrid	مدريد	Madrid	40.4168	-3.7038	Europe/Madrid	mwl
+rome	روما	Rome	41.9028	12.4964	Europe/Rome	mwl
+moscow	موسكو	Moscow	55.7558	37.6173	Europe/Moscow	mwl
+newyork	نيويورك	New York	40.7128	-74.006	America/New_York	isna
+chicago	شيكاغو	Chicago	41.8781	-87.6298	America/Chicago	isna
+houston	هيوستن	Houston	29.7604	-95.3698	America/Chicago	isna
+detroit	ديترويت	Detroit	42.3314	-83.0458	America/Detroit	isna
+losangeles	لوس أنجلوس	Los Angeles	34.0522	-118.2437	America/Los_Angeles	isna
+toronto	تورونتو	Toronto	43.6532	-79.3832	America/Toronto	isna
+montreal	مونتريال	Montreal	45.5017	-73.5673	America/Toronto	isna
+sydney	سيدني	Sydney	-33.8688	151.2093	Australia/Sydney	mwl
+melbourne	ملبورن	Melbourne	-37.8136	144.9631	Australia/Melbourne	mwl
