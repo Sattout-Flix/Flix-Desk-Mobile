@@ -88,6 +88,12 @@ class FriendService : Service(), Stage {
             runCatching { c.startForegroundService(intent) }.onFailure { Log.w("FlixFriend", "not now: ${it.javaClass.simpleName}") }
         }
 
+        /** Plugged in, or enough left. While power is saved it still comes, only quieter: somebody switched it on, and many save power all day. */
+        private fun strong(c: Context) = c.getSystemService(BatteryManager::class.java).run { isCharging || getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) > WEAK }
+
+        /** What keeps it away although it is switched on: 0 for a weak battery, or in how many minutes it is back. Null when nothing does. */
+        fun away(c: Context): Int? = if (!strong(c)) 0 else me?.run { ((comes - SystemClock.elapsedRealtime()) / MINUTE.toFloat()).takeIf { !here && it > 0 }?.let { ceil(it).toInt() } }
+
         /** The notification it shares was changed or taken along by the other one. */
         fun renew(c: Context) { if (running) c.getSystemService(android.app.NotificationManager::class.java).notify(20, floating(c, Store(c))) }
 
@@ -217,12 +223,6 @@ class FriendService : Service(), Stage {
 
     // Whether.
 
-    private fun strong(): Boolean {
-        val p = getSystemService(PowerManager::class.java)
-        val b = getSystemService(BatteryManager::class.java)
-        return b.isCharging || !p.isPowerSaveMode && b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) > WEAK
-    }
-
     /** Somebody writes: the keyboard is where it would walk. */
     private fun typing() = runCatching { windows.currentWindowMetrics.windowInsets.isVisible(WindowInsets.Type.ime()) }.getOrDefault(false)
 
@@ -256,7 +256,7 @@ class FriendService : Service(), Stage {
         val a = actor ?: return@Runnable
         if (here || !seen) return@Runnable
         // Looked at again later, without a clock that runs meanwhile.
-        if (SystemClock.elapsedRealtime() < minOf(comes, noteDue()) || !strong() || typing()) return@Runnable again()
+        if (SystemClock.elapsedRealtime() < minOf(comes, noteDue()) || !strong(this) || typing()) return@Runnable again()
         here = true
         stay()
         judge()
@@ -273,7 +273,9 @@ class FriendService : Service(), Stage {
         goes = when (store.int("friend_often", 1)) { 0 -> Long.MAX_VALUE; 1 -> now + Random.nextLong(3 * MINUTE, 6 * MINUTE); else -> now + Random.nextLong(2 * MINUTE, 3 * MINUTE) }
     }
 
-    override fun stays() = SystemClock.elapsedRealtime() < goes && strong()
+    override fun stays() = SystemClock.elapsedRealtime() < goes && strong(this)
+
+    override val saves get() = getSystemService(PowerManager::class.java).isPowerSaveMode
 
     override fun gone() {
         here = false

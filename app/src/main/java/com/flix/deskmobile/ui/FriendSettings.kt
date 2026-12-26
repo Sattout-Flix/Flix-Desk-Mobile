@@ -47,7 +47,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.flix.deskmobile.KINDS
 import com.flix.deskmobile.R
 import com.flix.deskmobile.Store
@@ -69,6 +72,9 @@ fun FriendSettings(store: Store, version: Int) {
     var seen by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(on) { seen++; FriendService.sync(context); onPauseOrDispose { } }
     val allowed = remember(seen) { FriendService.allowed(context) }
+    // Why it is not on the screen, should it not be: nobody has to guess that.
+    val owner = LocalLifecycleOwner.current
+    val away by produceState<Int?>(null, on, owner) { owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { while (true) { value = if (on) FriendService.away(context) else null; delay(3_000) } } }
     val yard = remember { Yard(context.applicationContext, store) }
     val dress = remember(version) { friendDress(store) }
     Column(Modifier.fillMaxSize().padding(top = 14.dp), Arrangement.spacedBy(10.dp)) {
@@ -85,7 +91,7 @@ fun FriendSettings(store: Store, version: Int) {
         Box(Modifier.weight(1f).fade(8.dp, 0.dp)) { key(part) { Page {
             when (part) {
                 0 -> {
-                    Toggle(store.tr("تشغيل مشمش", "Mishmish on"), if (on && !allowed) store.tr("ناقص إذن", "A permission is missing") else if (on) store.tr("بيطلع على الشاشة بس تترك هالصفحة", "He is on your screen once you leave this page") else store.tr("بيعيش على شاشتك فوق كل التطبيقات", "He lives on your screen, over every app"), on) { store.set("friend_on", it) }
+                    Toggle(store.tr("تشغيل مشمش", "Mishmish on"), if (on && !allowed) store.tr("ناقص إذن", "A permission is missing") else if (on) awayText(store, away) else store.tr("بيعيش على شاشتك فوق كل التطبيقات", "He lives on your screen, over every app"), on) { store.set("friend_on", it) }
                     if (on && !allowed) Ask(store, store.tr("حتى يمشي فوق التطبيقات، بدو إذن «الظهور في الأعلى».", "To walk over other apps he needs “appear on top”."),
                         store.tr("اختار Flix Desk، وبعدها فعّل الإذن.", "Choose Flix Desk, then switch it on.")) {
                         context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
@@ -100,6 +106,14 @@ fun FriendSettings(store: Store, version: Int) {
             Spacer(Modifier.height(10.dp))
         } } }
     }
+}
+
+private fun awayText(s: Store, away: Int?) = when (away) {
+    null -> s.tr("بيطلع على الشاشة بس تترك هالصفحة", "He is on your screen once you leave this page")
+    0 -> s.tr("البطارية ضعيفة، فبيرجع لما تشحن", "The battery is low: he is back once you charge")
+    1 -> s.tr("راح مشوار، وبيرجع بعد دقيقة", "He is out, and back in a minute")
+    2 -> s.tr("راح مشوار، وبيرجع بعد دقيقتين", "He is out, and back in 2 minutes")
+    else -> s.tr("راح مشوار، وبيرجع بعد $away ${if (away <= 10) "دقايق" else "دقيقة"}", "He is out, and back in $away minutes")
 }
 
 // How it is, and what one can do for it.
@@ -371,8 +385,8 @@ private fun WaysPart(store: Store) {
         Chips(FRIEND_DOES.map { it.first to store.tr(it.second, it.third) }, { store.bool("friend_does_$it", true) }) { store.set("friend_does_$it", !store.bool("friend_does_$it", true)) }
     }
     Toggle(store.tr("اللمس بيمرّ من تحته", "Touches pass through him"), store.tr("بيصير شفاف شوي، وما بيعود يحسّ بلمستك", "He turns a little see-through and no longer feels your touch"), store.bool("friend_through", false)) { store.set("friend_through", it) }
-    Card { Soft(store.tr("مشان البطارية: بيوقف لما الشاشة تنطفي، وبيختفي بملء الشاشة وبالألعاب ولما تكتب، وبيروح لحاله إذا البطارية نزلت عن 20%. و«هادي» أخفّ شي.",
-        "To save the battery he stops when the screen is off, hides in full screen, in games and while you type, and leaves by himself below 20%. “Calm” uses the least.")) }
+    Card { Soft(store.tr("مشان البطارية: بيوقف لما الشاشة تنطفي، وبيختفي بملء الشاشة وبالألعاب ولما تكتب، وبيروح لحاله إذا البطارية نزلت عن 20%. ومع توفير الطاقة بيضل، بس بيهدى. و«هادي» أخفّ شي.",
+        "To save the battery he stops when the screen is off, hides in full screen, in games and while you type, and leaves by himself below 20%. While your phone saves power he stays, only calmer. “Calm” uses the least.")) }
 }
 
 @Composable

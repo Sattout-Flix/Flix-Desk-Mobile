@@ -66,6 +66,7 @@ Everything comes in light and dark, in Arabic (right to left) and in English.
 
 - Mishmish is drawn on your phone once and kept. Between two movements **no frame is drawn at all**.
 - He and Notchi stop when the screen goes off. He also hides in games, in full screen and while you type.
+- While the phone saves power he is calmer, and below 20 % he leaves until you charge.
 - In a test on an S26 Ultra, both together took about 3 % of one processor core with the screen on.
 
 ## Updates

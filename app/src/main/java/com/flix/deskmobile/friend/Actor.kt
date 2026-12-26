@@ -31,6 +31,8 @@ interface Stage {
     val floor: Float
     /** What carries it down, by its name, if it may come down like that. */
     val chute: String?
+    /** Power is saved: whatever it was told, it keeps quiet. */
+    val saves: Boolean get() = false
     /** False when it should go. */
     fun stays(): Boolean
     /** What it should write now, if anything. */
@@ -249,8 +251,10 @@ class Actor(private val pack: Pack, private val stage: Stage) {
         }
     }
 
+    private val mood get() = if (stage.saves) 0 else store.int("friend_lively", 1)
+
     /** From 0.6 for a lively one to 1.7 for a quiet one. */
-    private val calm get() = when (store.int("friend_lively", 1)) { 0 -> 1.7f; 1 -> 1f; else -> 0.6f }
+    private val calm get() = when (mood) { 0 -> 1.7f; 1 -> 1f; else -> 0.6f }
 
     private suspend fun SequenceScope<Cue>.touched() {
         val now = SystemClock.uptimeMillis()
@@ -304,7 +308,7 @@ class Actor(private val pack: Pack, private val stage: Stage) {
     /** What the computer's one would do now, and how likely each of it is. */
     private fun wishes(): List<Wish> {
         val n = Needs(store)
-        val lively = when (store.int("friend_lively", 1)) { 0 -> 0.15f; 1 -> 0.45f; else -> 0.9f }
+        val lively = when (mood) { 0 -> 0.15f; 1 -> 0.45f; else -> 0.9f }
         val night = LocalTime.now().hour.let { it >= 23 || it < 6 }
         val walks = does("walk")
         val go = (1 - 0.6f * n.old) * (0.25f + 1.5f * lively) * (0.4f + 0.6f * n.energy) * (0.6f + 0.4f * n.joy)

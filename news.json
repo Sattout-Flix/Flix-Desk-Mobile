@@ -1,4 +1,12 @@
 {
+  "0.9.1": {
+    "ar": [
+      ["مشمش بيطلع مع توفير الطاقة", "كان يتخبى طول ما توفير الطاقة شغّال، بدون ما يقول ليش. هلق بيضل وبيهدى، وصفحته بتقلك إذا راح وإيمتى بيرجع."]
+    ],
+    "en": [
+      ["Mishmish comes while the phone saves power", "He used to stay away then without saying why. Now he is there, only calmer, and his page tells you when he is out and when he is back."]
+    ]
+  },
   "0.9.0": {
     "ar": [
       ["التطبيق بيخبّرك بالتحديثات", "لما تنزل نسخة جديدة بيوصلك إشعار، وبضغطة وحدة بتنزل وبتتثبّت. إعداداتك بتضل متل ما هي."]
