@@ -1,7 +1,10 @@
 package com.flix.deskmobile.ui
 
 import android.os.SystemClock
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -9,9 +12,12 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -62,7 +68,7 @@ private fun style(size: Int, line: Float, align: TextAlign = TextAlign.Justify) 
 
 /** The mushaf by its pages, turned like those of the book. [spot] is the verse the reader stands at, kept through a change of layout. */
 @Composable
-fun PageReader(store: Store, version: Int, spot: MutableIntState, mode: String, onOptions: () -> Unit) {
+fun PageReader(store: Store, version: Int, spot: MutableIntState, mode: String, size: TextSize, onOptions: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val g = LocalGlass.current
@@ -101,21 +107,40 @@ fun PageReader(store: Store, version: Int, spot: MutableIntState, mode: String, 
     }
 
     val page = pager.currentPage + 1
+    SideEffect { size.page = page }
+    // After another size a word on it, with the way back.
+    var told by remember { mutableStateOf(false) }
+    LaunchedEffect(size.changes) { if (size.changes > 0) { told = true; kotlinx.coroutines.delay(4000); told = false } }
     val surah = remember(page) { Quran.surahOf(context, after(page) - 1).let { last -> Quran.surahOf(context, first(page)).takeIf { it.number == last.number } ?: last } }
     Column(Modifier.fillMaxSize().padding(top = 6.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BackMark()
             Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { jump = true }.padding(horizontal = 4.dp, vertical = 2.dp)) {
                 Text(store.tr(alone(surah), surah.english), fontSize = 17.sp, maxLines = 1)
-                Text(store.tr("الجزء ${digits(Quran.juz(first(page)))} · الصفحة ${digits(page)} ▾", "Juz ${Quran.juz(first(page))} · page $page ▾"), color = g.gold, fontSize = 15.sp, maxLines = 1)
+                // The number of the page is always there, however large the phone's letters are.
+                BasicText(store.tr("الجزء ${digits(Quran.juz(first(page)))} · الصفحة ${digits(page)} ▾", "Juz ${Quran.juz(first(page))} · page $page ▾"), style = LocalTextStyle.current.copy(color = g.gold, letterSpacing = 0.sp),
+                    maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(9.sp, 15.sp, 0.5.sp))
             }
-            Chip(store.tr("الخط والشكل", "Text and look"), false, onOptions)
+            SizeButtons(store, size)
+            LookButton(store, onOptions)
         }
         if (mode == "wird" && khatma.on) Day(store, khatma, Modifier.padding(horizontal = 6.dp, vertical = 4.dp), hint)
         Spacer(Modifier.height(6.dp))
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1, pageSpacing = 10.dp, key = { it }) { p ->
-                Leaf(store, version, p + 1, ink, gold, theme, shown, khatma) { picked = it }
+        Box(Modifier.weight(1f).fillMaxWidth().pinch(size)) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, pageSpacing = 10.dp, key = { it }) { p ->
+                    Leaf(store, version, p + 1, ink, gold, theme, shown, khatma, size) { picked = it }
+                }
+            }
+            androidx.compose.animation.AnimatedVisibility(told, Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp), fadeIn(), fadeOut()) {
+                Row(Modifier.clip(RoundedCornerShape(22.dp)).background(if (g.dark) Color(0xF01B2130) else Color(0xF5FFFFFF)).border(1.dp, g.text.copy(alpha = 0.16f), RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+                    Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    if (size.whole) Text(store.tr("الصفحة كاملة على الشاشة", "The whole page on the screen"), Modifier.padding(vertical = 8.dp), fontSize = 16.sp)
+                    else {
+                        Text(store.tr("حجم الخط ${size.now}", "Text size ${size.now}"), fontSize = 16.sp)
+                        Chip(store.tr("الصفحة كاملة", "Whole page"), true) { size.fit() }
+                    }
+                }
             }
         }
         // The khatma stands on another page than the one that is read, or on the last one.
@@ -156,13 +181,14 @@ fun Day(store: Store, k: Khatma, modifier: Modifier = Modifier, hint: Boolean = 
 }
 
 @Composable
-private fun Leaf(store: Store, version: Int, page: Int, ink: Color, gold: Color, theme: Int, shown: Int, khatma: Khatma, onPick: (Int) -> Unit) {
+private fun Leaf(store: Store, version: Int, page: Int, ink: Color, gold: Color, theme: Int, shown: Int, khatma: Khatma, sizes: TextSize, onPick: (Int) -> Unit) {
     val g = LocalGlass.current
     val parts = remember(page) { pieces(store, page) }
     val marked = remember(version) { store.string("marks", "").split(',').mapNotNull { it.toIntOrNull() }.toSet() }
     val stop = if (khatma.on && !khatma.done) khatma.next - 1 else -1
     val marker = when (theme) { 1 -> Color(0xFFB23A0A); 2 -> Color(0xFFFFA552); else -> g.accentText }
-    val fit = store.bool("read_fit", true)
+    // The size that was chosen, or 0: what makes the page whole.
+    val own = if (sizes.whole) 0 else sizes.now
     val measurer = rememberTextMeasurer(0)
     val density = LocalDensity.current
 
@@ -170,8 +196,8 @@ private fun Leaf(store: Store, version: Int, page: Int, ink: Color, gold: Color,
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
             val wide = constraints.maxWidth
             val high = constraints.maxHeight
-            val (size, line) = remember(page, wide, high, fit, density.density, density.fontScale, if (fit) 0 else store.int("read_size", 28)) {
-                if (!fit) return@remember store.int("read_size", 28) to 2.1f
+            val (size, line) = remember(page, wide, high, density.density, density.fontScale, own) {
+                if (own > 0) return@remember own to 2.1f
                 val texts = parts.map { words(store, it, ink, ink, emptySet(), -1, -1).first }
                 val room = high - with(density) { BANNER.roundToPx() } * parts.count { it.opens }
                 val opening = AnnotatedString(BASMALA)
@@ -195,7 +221,19 @@ private fun Leaf(store: Store, version: Int, page: Int, ink: Color, gold: Color,
                 val more = (tall(fits, LOOSE) - h).coerceAtLeast(1)
                 fits to (TIGHT + (LOOSE - TIGHT) * (room - 12 - h) / more).coerceIn(TIGHT, LOOSE)
             }
+            if (own == 0) SideEffect { sizes.fitted[page] = size }
             val roll = rememberScrollState()
+            // Another size leaves the reader at the same lines, unless at the very top.
+            val was = remember { intArrayOf(0, 0) }
+            LaunchedEffect(size) {
+                val (value, more) = was
+                if (value > 0) {
+                    withFrameNanos { }
+                    val eye = high / 3f
+                    roll.scrollTo(((roll.maxValue + high) * (value + eye) / (more + high) - eye).toInt().coerceAtLeast(0))
+                }
+                snapshotFlow { roll.value to roll.maxValue }.collect { was[0] = it.first; was[1] = it.second }
+            }
             Column(Modifier.fillMaxSize().verticalScroll(roll).heightIn(min = maxHeight), Arrangement.Center) {
                 parts.forEach { part ->
                     if (part.opens) SurahBanner(store, part.surah, gold, ink, BANNER)

@@ -11,7 +11,7 @@
 |:---:|:---:|:---:|:---:|:---:|
 | 11 looks, 41 outfits, 204 pieces | music, prayers, weather, tasks… | in several styles, with your colours | or a sound file of your own | about 11 MB |
 
-![Version](https://img.shields.io/badge/Version-0.10.0-ff7a00?style=for-the-badge&labelColor=11141c)
+![Version](https://img.shields.io/badge/Version-0.10.1-ff7a00?style=for-the-badge&labelColor=11141c)
 ![Android 12 and newer](https://img.shields.io/badge/Android-12+-ff7a00?style=for-the-badge&labelColor=11141c)
 ![No ads](https://img.shields.io/badge/Ads-none-ff7a00?style=for-the-badge&labelColor=11141c)
 [![License](https://img.shields.io/badge/License-GPL--3.0-ff7a00?style=for-the-badge&labelColor=11141c)](LICENSE)
@@ -48,7 +48,7 @@ Eleven ready-made looks and 41 outfits. Then choose each thing alone: the colour
 
 - **Prayer times** come from where you choose: worked out on the phone without the internet, in 20 methods or with your own angles; from AlAdhan online; or from your mosque's timetable in a file. Every method shows today's times, to compare with your mosque. On a journey the city changes by itself, if you like.
 - **The adhan** comes at its minute, even with the phone asleep, and through your headphones when they are in. Each prayer has its own voice, loudness and kind, and a screen whose picture tells its time of day, or just a notice. Lay the phone on its face and it stops.
-- **The Quran** in the Uthmani script and by the pages of the Medina mushaf, with Al-Tafsir al-Muyassar, search and bookmarks.
+- **The Quran** in the Uthmani script and by the pages of the Medina mushaf, with Al-Tafsir al-Muyassar, search and bookmarks. A button or two fingers make the text larger.
 - **A khatma in pages:** choose how many a day and read them at once or a few every hour. Your place is kept to the verse.
 - **Morning and evening adhkar** with a counter and a reminder, and a tasbih.
 - **Qibla, Hijri calendar and a Ramadan timetable.**

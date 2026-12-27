@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -45,7 +46,7 @@ fun Screen(store: Store, version: Int, page: String, go: (String) -> Unit) {
                     page == "calendar" -> Page { HijriPage(store) }
                     page.startsWith("widgets") -> WidgetSettings(store, version, page.substringAfter('_', ""))
                     page == "settings" -> Page { Settings(store, version, go) }
-                    page == "sources" -> Page { SourcesPage(store, version, go) }
+                    page == "sources" -> rememberScrollState().let { Page(it) { SourcesPage(store, version, it, go) } }
                     page == "screen" -> Page { AdhanLookPage(store, version) }
                     page == "update" -> Page { UpdatePage(store, version) }
                     page == "look" -> Page { LookPage(store) }
@@ -80,11 +81,14 @@ fun Screen(store: Store, version: Int, page: String, go: (String) -> Unit) {
     }
 }
 
+/** What a page leaves free above its first card. */
+val PAGE_TOP = 14.dp
+
 /** A scrolling page of cards. */
 @Composable
-fun Page(content: @Composable ColumnScope.() -> Unit) {
+fun Page(scroll: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 14.dp),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(top = PAGE_TOP),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
     )

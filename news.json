@@ -1,4 +1,14 @@
 {
+  "0.10.1": {
+    "ar": [
+      ["حجم خط القرآن", "زرّان أعلى القراءة لتكبير الخط وتصغيره، أو قرّب إصبعين على الصفحة وأبعدهما. وبلمسة تعود الصفحة كاملة على الشاشة."],
+      ["جدول لطرق الحساب", "كل طريقة في صف، وتحت كل صلاة وقتها اليوم، وطريقتك مميزة بينها. فتقارنها بجدول مسجدك بنظرة واحدة."]
+    ],
+    "en": [
+      ["The size of the Quran's text", "Two buttons above the text make it larger or smaller, or pinch the page with two fingers. One touch brings the whole page back."],
+      ["A table of the methods", "One row for each method, today's times under each prayer, and yours standing out. Compare them with your mosque's at a glance."]
+    ]
+  },
   "0.10.0": {
     "ar": [
       ["القرآن بصفحات المصحف", "اقلب الصفحات كما في المصحف. والختمة صارت بالصفحات: اختر كم صفحة في اليوم، واقرأها دفعة واحدة أو بضع صفحات كل ساعة. المس الآية التي تتوقف عندها فيُحفظ مكانك."],

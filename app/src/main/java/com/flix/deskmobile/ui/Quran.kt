@@ -429,22 +429,24 @@ fun Reader(store: Store, version: Int, target: String, go: (String) -> Unit) {
     // The verse one stands at, counted through the whole Quran, so that a change of layout stays there.
     val spot = rememberSaveable { mutableIntStateOf(Quran.surahs(store.context)[parts[0].toInt() - 1].let { it.start + (parts.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, it.count - 1) }) }
     var options by remember { mutableStateOf(false) }
-    if (pages) PageReader(store, version, spot, mode) { options = true }
+    val size = remember(pages) { TextSize(store, pages) }
+    if (pages) PageReader(store, version, spot, mode, size) { options = true }
     else {
         val from = remember { spot.intValue }
         val surah = Quran.surahOf(store.context, from)
-        SurahReader(store, version, "${surah.number}_${from - surah.start}_$mode", go, { spot.intValue = it }) { options = true }
+        SurahReader(store, version, "${surah.number}_${from - surah.start}_$mode", size, go, { spot.intValue = it }) { options = true }
     }
     if (options) Sheet({ options = false }, stays = true) {
         ReadingPictures(store)
         if (pages) Toggle(store.tr("الصفحة كاملة على الشاشة", "The whole page on the screen"), store.tr("حجم الخط يضبط نفسه. بدونه تختار الحجم وتمرّر الصفحة", "The text sizes itself. Without it you choose the size and scroll"), store.bool("read_fit", true)) { store.set("read_fit", it) }
-        if (!pages || !store.bool("read_fit", true)) store.int("read_size", 28).let { size -> Stepper(store.tr("حجم الخط", "Text size"), size, step = 2, range = 20..48) { store.set("read_size", it) } }
+        Stepper(store.tr("حجم الخط", "Text size"), size.now, if (size.whole) store.tr("تلقائي", "By itself") else "${size.now}", 2, 1..99) { size.set(it) }
+        Soft(store.tr("أو قرّب إصبعين على الصفحة وأبعدهما.", "Or pinch the page with two fingers."))
     }
 }
 
 /** A surah from beginning to end, to scroll through. */
 @Composable
-private fun SurahReader(store: Store, version: Int, target: String, go: (String) -> Unit, onPlace: (Int) -> Unit, onOptions: () -> Unit) {
+private fun SurahReader(store: Store, version: Int, target: String, sizes: TextSize, go: (String) -> Unit, onPlace: (Int) -> Unit, onOptions: () -> Unit) {
     val context = LocalContext.current
     val g = LocalGlass.current
     val parts = target.split('_')
@@ -456,7 +458,7 @@ private fun SurahReader(store: Store, version: Int, target: String, go: (String)
     val theme = store.int("read_theme", 0)
     val layout = store.int("read_layout", 1)
     val flowing = layout == 1
-    val size = store.int("read_size", 28)
+    val size = sizes.now
     val chunk = if (flowing) 8 else 1
     val startVerse = parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, surah.count - 1) ?: 0
     // The portion's last verse ends its item, so that its button can stand right after it.
@@ -547,11 +549,14 @@ private fun SurahReader(store: Store, version: Int, target: String, go: (String)
             Text(store.tr(alone(surah), surah.english), Modifier.weight(1f), color = g.soft, fontSize = 16.sp, maxLines = 1)
             val juz by remember(surah.number, layout, size) { derivedStateOf { Quran.juz(here()) } }
             Text(store.tr("الجزء ${digits(juz)}", "Juz $juz"), color = g.gold, fontSize = 16.sp)
-            Row(Modifier.weight(1.5f), Arrangement.End) { Chip(store.tr("الخط والخلفية", "Text and page"), false) { onOptions() } }
+            Spacer(Modifier.width(10.dp))
+            SizeButtons(store, sizes)
+            Spacer(Modifier.width(8.dp))
+            LookButton(store, onOptions)
         }
         if (today != null) Text(store.tr("ورد اليوم حتى ", "Today's portion ends at ") + place(store, today.last), Modifier.fillMaxWidth().padding(top = 2.dp), color = g.gold, fontSize = 15.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
-        Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(watch).leaf(theme, g)) {
+        Box(Modifier.weight(1f).fillMaxWidth().pinch(sizes).nestedScroll(watch).leaf(theme, g)) {
             LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(horizontal = 13.dp, vertical = 12.dp)) {
                 item {
                     Column {
