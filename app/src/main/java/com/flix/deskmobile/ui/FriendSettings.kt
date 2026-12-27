@@ -93,7 +93,7 @@ fun FriendSettings(store: Store, version: Int) {
                 0 -> {
                     Toggle(store.tr("تشغيل مشمش", "Mishmish on"), if (on && !allowed) store.tr("ينقصه إذن", "A permission is missing") else if (on) awayText(store, away) else store.tr("يعيش على شاشتك فوق كل التطبيقات", "He lives on your screen, over every app"), on) { store.set("friend_on", it) }
                     if (on && !allowed) Ask(store, store.tr("ليمشي فوق التطبيقات يحتاج إلى إذن «الظهور في الأعلى».", "To walk over other apps he needs “appear on top”."),
-                        store.tr("اختر Flix Desk، ثم فعّل الإذن.", "Choose Flix Desk, then switch it on.")) {
+                        store.tr("اختر «${context.getString(R.string.app_name)}»، ثم فعّل الإذن.", "Choose ${context.getString(R.string.app_name)} (Awwab), then switch it on.")) {
                         context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
                     }
                     CarePart(store, yard, version)

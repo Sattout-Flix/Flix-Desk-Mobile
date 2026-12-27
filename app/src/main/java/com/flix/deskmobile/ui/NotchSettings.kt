@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.flix.deskmobile.R
 import com.flix.deskmobile.Store
 import com.flix.deskmobile.notch.*
 import com.flix.deskmobile.tiles.addNotchTile
@@ -431,7 +432,7 @@ private fun Permissions(store: Store, allowed: Boolean, seen: Int) {
     val context = LocalContext.current
     val hears = remember(seen) { hearing(context) }
     if (!allowed) Ask(store, store.tr("ليظهر نوتشي فوق كل التطبيقات يحتاج إلى إذن «الظهور في الأعلى».", "To sit above every app, Notchi needs “appear on top”."),
-        store.tr("اختر Flix Desk، ثم فعّل الإذن.", "Choose Flix Desk, then switch it on.")) {
+        store.tr("اختر «${context.getString(R.string.app_name)}»، ثم فعّل الإذن.", "Choose ${context.getString(R.string.app_name)} (Awwab), then switch it on.")) {
         context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
     }
     else if (!hears && (NotchPage.MUSIC.on(store) || NotchPage.NOTES.on(store))) Ask(store,

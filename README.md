@@ -1,9 +1,9 @@
 **English** · [العربية](README.ar.md)
 
-<p align="center"><img src="docs/readme/en/cover.webp" alt="Flix Desk on three phones: the Quran, the prayer times and Notchi, with Mishmish on both sides" width="860"></p>
+<p align="center"><img src="docs/readme/en/cover.webp" alt="Awwab on three phones: the Quran, the prayer times and Notchi, with Mishmish on both sides" width="860"></p>
 
-<h1 align="center">Flix Desk Mobile</h1>
-<p align="center"><b>The little brother of <a href="https://github.com/Sattout-Flix/Flix-Desk">Flix Desk</a>, for Android.</b><br>Prayer times and the adhan, the Quran, the adhkar, the qibla, glass widgets, and a notch that is good for something.<br><b>And <a href="#meet-mishmish">Mishmish</a>, a small furry creature that lives on your screen.</b><br><sub>On the phone it is simply called Flix Desk.</sub></p>
+<h1 align="center">Awwab · أوّاب</h1>
+<p align="center"><b>The little brother of <a href="https://github.com/Sattout-Flix/Flix-Desk">Flix Desk</a>, for Android.</b><br>Prayer times and the adhan, the Quran, the adhkar, the qibla, glass widgets, and a notch that is good for something.<br><b>And <a href="#meet-mishmish">Mishmish</a>, a small furry creature that lives on your screen.</b><br><sub>Awwab (أوّاب): one who keeps turning back to God. Quran 38:30.</sub></p>
 
 <div align="center">
 
@@ -55,7 +55,7 @@ Eleven ready-made looks and 41 outfits. Then choose each thing alone: the colour
 
 ## Notchi, widgets and the rest
 
-<p align="center"><img src="docs/readme/en/more.webp" alt="The qibla, the widgets, Notchi on the home screen and the Ramadan timetable" width="860"></p>
+<p align="center"><img src="docs/readme/en/more.webp" alt="The source of the prayer times, the widgets, Notchi on the home screen and the qibla" width="860"></p>
 
 **Notchi** is glass around the camera. Touch just below it and it grows: music, adhkar, the next prayer, the weather, a focus timer, tasks, water, reminders, a calendar, controls, a shelf, the battery and your notifications. Drag its pages into your order, and choose its colour, transparency, place, width and height to suit your phone's camera. Closed, it can show nothing, two facts, or a pair of eyes that get sleepy at night.
 
@@ -142,4 +142,4 @@ powershell -ExecutionPolicy Bypass -File native\build.ps1
 
 [GPL-3.0](LICENSE), as Flix Desk. The fonts, the adhans and the texts belong to those named above, under their own licenses.
 
-The pictures were taken on a virtual phone. Flix Desk has no ties to Samsung or Google.
+The pictures were taken on a virtual phone. Awwab has no ties to Samsung or Google.

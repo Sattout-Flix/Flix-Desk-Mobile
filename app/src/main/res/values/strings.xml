@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The name of the app, for the phone, the texts and the releases. -->
+    <string name="app_name">أوّاب</string>
     <string name="w_clock">الساعة والتاريخ</string>
     <string name="w_clock_about">الساعة مع التاريخ الميلادي والهجري، بستة أشكال</string>
     <string name="w_next">الصلاة القادمة</string>
