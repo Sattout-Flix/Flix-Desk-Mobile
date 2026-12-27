@@ -41,14 +41,16 @@ class NotchListener : NotificationListenerService() {
             connect(c)
         }
 
-        /** Nobody wants the notifications: the system stops sending them at all. */
-        fun close() { runCatching { live?.requestUnbind() } }
+        /** Nobody wants the notifications: the system stops sending them at all, unless the connection is what keeps Notchi or Mishmish there ([Quiet]). Then they are dropped unread. */
+        fun close() { runCatching { live?.takeIf { !Quiet.needed(it) }?.requestUnbind() } }
     }
 
     override fun onListenerConnected() {
         live = this
         // The system connects by itself after a restart or an update, whether Notchi is on or not.
         if (NotchFeeds.live?.wantsNotes == true) NotchFeeds.live?.connected() else close()
+        // Android ended the process and has just brought it back for this.
+        if (Quiet.needed(this)) { NotchService.sync(this); com.flix.deskmobile.friend.FriendService.sync(this) }
     }
 
     override fun onListenerDisconnected() {

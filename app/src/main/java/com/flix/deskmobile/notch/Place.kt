@@ -36,6 +36,9 @@ data class Place(val hole: Hole, val edge: Edge, val real: Boolean, val width: I
     }
 }
 
+/** Where the person has put it: the phone's own hole moved by that much, but never off the screen. */
+fun Place.moved(store: com.flix.deskmobile.Store, density: Float) = copy(hole = moved(hole, store.int("notch_dx", 0) * density, store.int("notch_dy", 0) * density, density, width, height))
+
 /** The bounds of each closed line in the cutout's drawing. */
 private fun outlines(cutout: DisplayCutout): List<Box> {
     val measure = PathMeasure(cutout.cutoutPath ?: return emptyList(), true)
@@ -80,6 +83,14 @@ fun circle(b: Box, width: Int, height: Int): Hole {
 /** The edge nearest the hole; in a corner the upper one. */
 fun edge(h: Hole, width: Int, height: Int) =
     listOf(Edge.TOP to h.y, Edge.LEFT to h.x, Edge.RIGHT to width - h.x, Edge.BOTTOM to height - h.y).minBy { it.second }.first
+
+/** [h] moved. Beside it stays room for what the closed shape shows. */
+fun moved(h: Hole, dx: Float, dy: Float, density: Float, width: Int, height: Int): Hole {
+    if (dx == 0f && dy == 0f) return h
+    val r = h.radius
+    val side = minOf(r + 26 * density, width / 2f)
+    return Hole((h.x + dx).coerceIn(side, width - side), (h.y + dy).coerceIn(r + 2 * density, maxOf(r + 2 * density, height * 0.4f)), r)
+}
 
 /** How wide a window over [left] to [right] is: as far to one side of the hole as to the other, so its place follows from its width alone. */
 fun span(hole: Float, left: Float, right: Float, width: Int): Int = minOf(width, 2 * ceil(maxOf(hole - left, right - hole)).toInt())

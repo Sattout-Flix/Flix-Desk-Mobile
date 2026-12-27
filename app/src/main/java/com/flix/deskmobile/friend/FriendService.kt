@@ -83,9 +83,9 @@ class FriendService : Service(), Stage {
         fun sync(c: Context) {
             val intent = Intent(c, FriendService::class.java)
             if (!Store(c).bool("friend_on", false) || !allowed(c)) { if (running) c.stopService(intent); return }
+            me?.let { com.flix.deskmobile.notch.Quiet.settle(it, it.store) }
             if (running || !c.getSystemService(UserManager::class.java).isUserUnlocked) return
-            // Android may refuse a start from the background. Then the next call, at the latest on opening the app, does it.
-            runCatching { c.startForegroundService(intent) }.onFailure { Log.w("FlixFriend", "not now: ${it.javaClass.simpleName}") }
+            com.flix.deskmobile.notch.Quiet.start(c, FriendService::class.java)
         }
 
         /** Plugged in, or enough left. While power is saved it still comes, only quieter: somebody switched it on, and many save power all day. */
@@ -95,7 +95,7 @@ class FriendService : Service(), Stage {
         fun away(c: Context): Int? = if (!strong(c)) 0 else me?.run { ((comes - SystemClock.elapsedRealtime()) / MINUTE.toFloat()).takeIf { !here && it > 0 }?.let { ceil(it).toInt() } }
 
         /** The notification it shares was changed or taken along by the other one. */
-        fun renew(c: Context) { if (running) c.getSystemService(android.app.NotificationManager::class.java).notify(20, floating(c, Store(c))) }
+        fun renew(c: Context) { if (running) com.flix.deskmobile.notch.Quiet.renew(c) }
 
         private const val WINDOW = LayoutParams.TYPE_APPLICATION_OVERLAY
         private const val MINUTE = 60_000L
@@ -135,7 +135,7 @@ class FriendService : Service(), Stage {
     override fun onCreate() {
         super.onCreate()
         running = true
-        val fine = runCatching { startForeground(20, floating(this, store), if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0) }.isSuccess
+        val fine = com.flix.deskmobile.notch.Quiet.stand(this, store)
         if (!fine || !allowed(this)) return stopSelf()
         // The adhan lives in the same process: should this crash again and again, it steps aside.
         if (crashes() >= 2) { store.set("friend_on", false); return stopSelf() }
@@ -501,7 +501,7 @@ class FriendService : Service(), Stage {
     @SuppressLint("ViewConstructor")
     private inner class Care : View(screen) {
         private val all = listOf("eat_apricot" to "🍑", "eat_cookie" to "🍪", "eat_milk" to "🥛", "eat_candy" to "🍬", "ball" to "⚽", "wash" to "🛁", "trim" to "✂️", "sleep" to "😴", "leave" to "👋", "open" to "⚙️")
-        private val names = if (store.english) listOf("Apricot", "Cookie", "Milk", "Candy", "Play", "Wash", "Cut", "Sleep", "Go", "Settings") else listOf("مشمش", "بسكوت", "حليب", "سكّرة", "لعب", "حمّام", "قصّ", "نوم", "روح", "إعدادات")
+        private val names = if (store.english) listOf("Apricot", "Cookie", "Milk", "Candy", "Play", "Wash", "Cut", "Sleep", "Go", "Settings") else listOf("مشمش", "بسكويت", "حليب", "سكّرة", "لعب", "حمّام", "قصّ الشعر", "نوم", "اذهب", "إعدادات")
         private val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         private val cell = minOf(62 * density, (this@FriendService.width - 32 * density) / 5)
         private val margin = 8 * density

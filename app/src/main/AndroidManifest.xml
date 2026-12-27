@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Only for "change the city on a journey", also while the app is closed; asked for when that is switched on. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- For a prayer that is set to vibrate. -->
@@ -106,6 +108,10 @@
             android:name=".UpdateJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service
+            android:name=".prayer.TimesJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name=".UpdateReceiver" android:exported="false" />
 
         <service
@@ -181,23 +187,23 @@
             </intent-filter>
         </service>
 
-        <receiver android:name=".widgets.ClockWidget" android:exported="false" android:label="الساعة والتاريخ">
+        <receiver android:name=".widgets.ClockWidget" android:exported="false" android:label="@string/w_clock">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clock" />
         </receiver>
-        <receiver android:name=".widgets.NextWidget" android:exported="false" android:label="الصلاة الجاية">
+        <receiver android:name=".widgets.NextWidget" android:exported="false" android:label="@string/w_next">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_next" />
         </receiver>
-        <receiver android:name=".widgets.TimesWidget" android:exported="false" android:label="مواقيت اليوم">
+        <receiver android:name=".widgets.TimesWidget" android:exported="false" android:label="@string/w_times">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_times" />
         </receiver>
-        <receiver android:name=".widgets.SayingWidget" android:exported="false" android:label="آية أو حديث">
+        <receiver android:name=".widgets.SayingWidget" android:exported="false" android:label="@string/w_saying">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_saying" />
         </receiver>
-        <receiver android:name=".widgets.BatteryWidget" android:exported="false" android:label="البطارية">
+        <receiver android:name=".widgets.BatteryWidget" android:exported="false" android:label="@string/w_battery">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_battery" />
         </receiver>

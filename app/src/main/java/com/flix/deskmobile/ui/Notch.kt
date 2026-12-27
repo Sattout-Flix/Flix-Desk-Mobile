@@ -1,5 +1,11 @@
 package com.flix.deskmobile.ui
 
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.platform.LocalViewConfiguration
 import android.content.SharedPreferences
 import android.os.SystemClock
 import android.view.HapticFeedbackConstants
@@ -12,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -75,15 +82,18 @@ const val NOTCH_BLACK = 1
 const val NOTCH_TINTED = 2
 const val NOTCH_GOLD = 3
 
-/** The least and the usual of "notch_alpha": below it writing could drown in what lies behind. */
-const val NOTCH_LEAST = 82
-const val NOTCH_USUAL = 88
+/** How solid the glass is, in percent: while closed and while open, for each style its own, as black starts out solid. */
+fun notchAlphaKey(style: Int, open: Boolean) = "notch_alpha" + (if (style == NOTCH_BLACK || style == NOTCH_GOLD) "_$style" else "") + if (open) "_open" else ""
+fun notchAlpha(store: Store, style: Int, open: Boolean) = store.int(notchAlphaKey(style, open), if (style == NOTCH_BLACK) 100 else if (open || style == NOTCH_GOLD) 98 else 88).coerceIn(if (open) NOTCH_LEAST_OPEN else NOTCH_LEAST, 100)
+/** The least that still leaves something to be seen; open there is writing to be read. */
+const val NOTCH_LEAST = 15
+const val NOTCH_LEAST_OPEN = 55
 
 /**
  * A style in its colours: [g] for what is written on it and for filled buttons, [fine] for thin marks like the dots or
  * the timer's ring, which need more contrast than a button does. The rest is the glass itself.
  */
-class Skin(val style: Int, val g: Glass, val fine: Color, val fill: List<Color>, val edge: List<Color>, val light: Color, val sheen: Float)
+class Skin(val style: Int, val g: Glass, val fine: Color, val fill: List<Color>, val edge: List<Color>, val light: Color, val sheen: Float, val open: Float = 0.98f)
 
 val LocalSkin = staticCompositionLocalOf<Skin> { error("Only inside Notchi") }
 
@@ -95,21 +105,34 @@ private fun seen(colour: Color, ground: Color, to: Color, least: Float) = (0..25
 fun skin(store: Store, system: Boolean, style: Int = store.int("notch_style", 0)): Skin {
     val dark = when (store.int("theme", 0)) { 1 -> false; 2 -> true; else -> system }
     val colour = Color(store.int("notch_color", store.int("accent", ACCENT.toInt())))
-    val solid = store.int("notch_alpha", NOTCH_USUAL).coerceIn(NOTCH_LEAST, 100) / 100f
+    val solid = notchAlpha(store, style, false) / 100f
+    val open = notchAlpha(store, style, true) / 100f
     val firm = minOf(1f, solid + 0.07f)
     val white = Color.White
     val night = Color(0xFF0A0D14)
     /** [ground] is where marks are hardest to see; [accent] is moved for them, and for buttons only if they would vanish. */
     fun of(accent: Color, ground: Color, fill: List<Color>, edge: List<Color>, light: Color, sheen: Float = if (ground.luminance() < 0.3f) 0.11f else 0.55f, quiet: Float = 0.72f): Skin {
-        val deep = ground.luminance() < 0.3f
+        // On a colour of one's own white or black, whichever is read better.
+        val deep = ground.luminance() < if (store.int("notch_body", 0) != 0) 0.2f else 0.3f
         val to = if (deep) white else Color.Black
         // The shine makes dark glass a little lighter than its colour says.
         val lit = if (deep) lerp(ground, white, sheen) else ground
-        return Skin(style, Glass(seen(accent, ground, to, 1.9f), deep, quiet), seen(accent, lit, to, 3.2f), fill, edge, light, sheen)
+        return Skin(style, Glass(seen(accent, ground, to, 1.9f), deep, quiet), seen(accent, lit, to, 3.2f), fill, edge, light, sheen, open)
+    }
+    val body = store.int("notch_body", 0)
+    if (body != 0) {
+        val top = Color(body).copy(alpha = 1f)
+        val low = lerp(top, Color.Black, if (top.luminance() < 0.2f) 0.42f else 0.16f)
+        val mid = lerp(top, low, 0.3f)
+        val gold = style == NOTCH_GOLD
+        val deep = mid.luminance() < 0.2f
+        return of(if (gold) (if (deep) Color(0xFFE3C27A) else Color(0xFF6E4B0C)) else colour, mid, listOf(top.copy(alpha = solid), (if (style == NOTCH_BLACK) top else low).copy(alpha = if (style == NOTCH_BLACK) solid else firm)),
+            if (gold) listOf(Color(0xFFF6E3B0), Color(0xFF8C6A2A), Color(0xFFE3C27A)) else if (deep) listOf(white.copy(alpha = 0.62f), white.copy(alpha = 0.14f), white.copy(alpha = 0.32f)) else listOf(white, white.copy(alpha = 0.45f), white.copy(alpha = 0.8f)),
+            if (style == NOTCH_BLACK) Color.Transparent else white.copy(alpha = if (deep) 0.08f else 0.22f), if (style == NOTCH_BLACK) 0f else if (deep) 0.11f else 0.3f, 0.80f)
     }
     return when (style) {
         // As black as the hole, which is lost in it.
-        NOTCH_BLACK -> of(colour, Color.Black, listOf(Color.Black, Color.Black),
+        NOTCH_BLACK -> of(colour, Color.Black, listOf(Color.Black.copy(alpha = solid), Color.Black.copy(alpha = solid)),
             listOf(colour.copy(alpha = 0.85f), colour.copy(alpha = 0.22f), colour.copy(alpha = 0.55f)), Color.Transparent, 0f)
         NOTCH_TINTED -> if (dark) {
             // As much of the colour as white writing can stand, which is less of yellow than of blue.
@@ -123,9 +146,9 @@ fun skin(store: Store, system: Boolean, style: Int = store.int("notch_style", 0)
             of(colour, low, listOf(lerp(white, colour, much * 0.6f).copy(alpha = firm), low.copy(alpha = firm)),
                 listOf(white, colour.copy(alpha = 0.35f), white.copy(alpha = 0.8f)), white.copy(alpha = 0.55f))
         }
-        NOTCH_GOLD -> if (dark) of(Color(0xFFE3C27A), Color(0xFF1A2648), listOf(Color(0xFA1A2648), Color(0xFA0A1022)),
+        NOTCH_GOLD -> if (dark) of(Color(0xFFE3C27A), Color(0xFF1A2648), listOf(Color(0xFF1A2648).copy(alpha = solid), Color(0xFF0A1022).copy(alpha = solid)),
                 listOf(Color(0xFFF6E3B0), Color(0xFF8C6A2A), Color(0xFFE3C27A)), Color(0xFFE3C27A).copy(alpha = 0.20f))
-            else of(Color(0xFF8A6014), Color(0xFFF4E9D2), listOf(Color(0xFAFFFCF4), Color(0xFAF4E9D2)),
+            else of(Color(0xFF8A6014), Color(0xFFF4E9D2), listOf(Color(0xFFFFFCF4).copy(alpha = solid), Color(0xFFF4E9D2).copy(alpha = solid)),
                 listOf(Color(0xFFE6C98A), Color(0xFF9A7430), Color(0xFFDDB968)), Color(0xFFE3B565).copy(alpha = 0.28f))
         // The navy of the app's own cards.
         else -> if (dark) of(colour, Color(0xFF26324A), listOf(Color(0xFF26324A).copy(alpha = solid), Color(0xFF0D1424).copy(alpha = firm)),
@@ -224,8 +247,8 @@ fun DrawScope.notchBody(skin: Skin, o: Outline, path: Path, english: Boolean) {
         o.parts { p, round -> c.nativeCanvas.drawRoundRect(p.left, p.top, p.right, p.bottom, round, round, shade) }
         c.nativeCanvas.restore()
     }
-    // The body carries much more writing than the pill, so hardly anything of what lies behind comes through it.
-    drawPath(path, Brush.verticalGradient(skin.fill.map { it.copy(alpha = mix(it.alpha, maxOf(it.alpha, 0.98f), o.flow)) }, r.top, r.bottom))
+    // The body carries much more writing than the pill, so it is as clear as was chosen for it.
+    drawPath(path, Brush.verticalGradient(skin.fill.map { it.copy(alpha = mix(it.alpha, skin.open, o.flow)) }, r.top, r.bottom))
     if (skin.light.alpha > 0f) drawPath(path, Brush.radialGradient(listOf(skin.light, Color.Transparent), Offset(if (english) r.left else r.right, o.brow), maxOf(r.width * 0.75f, 1f)))
     if (skin.sheen > 0f) drawPath(path, Brush.verticalGradient(listOf(Color.White.copy(alpha = skin.sheen), Color.Transparent), o.brow, o.brow + minOf(r.height * 0.55f, 60.dp.toPx())))
 }
@@ -296,8 +319,14 @@ fun notchOrder(store: Store): List<NotchPage> {
     return (kept + NotchPage.entries).distinct()
 }
 
-/** A prayer this close shows itself on the closed shape. */
-private const val NEAR = 30L
+/** Puts [page] where [to] stands; those between move up. */
+fun notchMove(store: Store, page: NotchPage, to: NotchPage) {
+    val all = notchOrder(store).toMutableList()
+    val at = all.indexOf(to)
+    all.remove(page)
+    all.add(at, page)
+    store.set("notch_order", all.joinToString(",") { it.name })
+}
 
 /** How long a phone on its charger is news, and how long a song that was paused may be wanted again. */
 private const val PLUGGED = 10_000L
@@ -308,8 +337,10 @@ private const val PAUSED = 300_000L
  * music is heard anyway, and a phone on its charger can wait.
  */
 @Composable
-private fun going(state: NotchState): List<NotchPage> {
-    val minutes = minutesTo(state.prayer)
+private fun going(store: Store, state: NotchState): List<NotchPage> {
+    // How long before a prayer it shows itself on the closed shape.
+    val near = store.int("notch_prayer_near", 30)
+    val minutes = minutesTo(state.prayer?.takeIf { near > 0 && notchPrayer(store, it.prayer) })
     val plugged = state.power.charging && state.power.percent < 100
     val news = remember(plugged) { mutableStateOf(plugged) }
     LaunchedEffect(plugged) { if (plugged) { delay(PLUGGED); news.value = false } }
@@ -318,10 +349,10 @@ private fun going(state: NotchState): List<NotchPage> {
     val resting = remember(song) { mutableStateOf(rest() > 0) }
     LaunchedEffect(song) { if (resting.value) { delay(rest()); resting.value = false } }
     return buildList {
-        if (minutes != null && minutes <= 10) add(NotchPage.PRAYER)
+        if (minutes != null && minutes <= minOf(10, near)) add(NotchPage.PRAYER)
         if (state.timer != null) add(NotchPage.TIMER)
         if (song?.playing == true) add(NotchPage.MUSIC)
-        if (minutes != null && minutes in 11..NEAR) add(NotchPage.PRAYER)
+        if (minutes != null && minutes in 11..near) add(NotchPage.PRAYER)
         if (news.value) add(NotchPage.BATTERY)
         if (resting.value) add(NotchPage.MUSIC)
         // No longer news, but beside something else one can still swipe to it.
@@ -333,7 +364,7 @@ private fun pageOf(e: NotchEvent): NotchPage? = when (e) {
     is NotchEvent.Charging, is NotchEvent.BatteryLow -> NotchPage.BATTERY
     is NotchEvent.NewNote -> NotchPage.NOTES
     is NotchEvent.NewSong -> NotchPage.MUSIC
-    is NotchEvent.PrayerSoon -> NotchPage.PRAYER
+    is NotchEvent.PrayerSoon, is NotchEvent.PrayerNow -> NotchPage.PRAYER
     NotchEvent.TimerDone -> NotchPage.TIMER
     is NotchEvent.Dhikr -> NotchPage.DHIKR
     is NotchEvent.Water -> NotchPage.WATER
@@ -403,7 +434,7 @@ private fun Body(
 ) = BoxWithConstraints(Modifier.fillMaxSize(), AbsoluteAlignment.TopLeft) {
     val density = LocalDensity.current
     val view = LocalView.current
-    val going = going(state).filter { it in pages }
+    val going = going(store, state).filter { it in pages }
     // Chosen with a swipe; it stays until that thing is over.
     var picked by remember { mutableStateOf<NotchPage?>(null) }
     val busy = picked?.takeIf { it in going } ?: going.firstOrNull()
@@ -415,17 +446,22 @@ private fun Body(
     }
     LaunchedEffect(greeted) {
         val long = store.int("notch_seconds", 5) * 1000L
-        if (greeted != null) { delay(when (greeted) { is NotchEvent.PrayerSoon -> maxOf(long, 7000); is NotchEvent.Remind -> maxOf(long, 10_000); else -> long }); greeted = null }
+        if (greeted != null) { delay(when (greeted) { is NotchEvent.PrayerSoon, is NotchEvent.PrayerNow -> maxOf(long, 7000); is NotchEvent.Remind -> maxOf(long, 10_000); else -> long }); greeted = null }
     }
     // A timer that rings is not over with a greeting: that one stays until somebody stops it.
-    val ringing = state.ringing && NotchPage.TIMER in pages
-    LaunchedEffect(ringing) { if (!ringing && greeted == NotchEvent.TimerDone) greeted = null }
+    val timer = state.ringing && NotchPage.TIMER in pages
+    // So does the adhan, unless its own screen is there.
+    val adhan = state.adhan?.takeIf { NotchPage.PRAYER in pages && store.bool("notch_adhan", true) && notchPrayer(store, it) && !AdhanActivity.shown.value }
+    val called = remember(adhan) { adhan?.let { NotchEvent.PrayerNow(it, store.times()[it.ordinal]) } }
+    val ringing = timer || called != null
+    fun hush() { if (timer) actions.stopTimer() else actions.stopAdhan() }
+    LaunchedEffect(ringing) { if (!ringing && (greeted == NotchEvent.TimerDone || greeted is NotchEvent.PrayerNow)) greeted = null }
     // Until it has been opened for the first time it says how, and that time also how to go on.
     var learning by remember { mutableStateOf(false) }
     var waved by remember { mutableStateOf(false) }
     val new = guide && !store.bool("notch_met", false)
     LaunchedEffect(open) { if (!open) learning = false else if (new) { learning = true; store.set("notch_met", true) } }
-    val greeting = when { ringing -> Say(NotchEvent.TimerDone); greeted != null -> Say(greeted); new && !waved && pages.isNotEmpty() -> Say(null); else -> null }
+    val greeting = when { timer -> Say(NotchEvent.TimerDone); called != null -> Say(called); greeted != null -> Say(greeted); new && !waved && pages.isNotEmpty() -> Say(null); else -> null }
 
     val mode = when { open && pages.isNotEmpty() -> Mode.OPEN; greeting != null -> Mode.GREET; busy != null -> Mode.BUSY; else -> Mode.IDLE }
     // What fades out is still drawn, so the last of each is kept.
@@ -435,10 +471,20 @@ private fun Body(
     // ---------- Shape ----------
     val wide = constraints.maxWidth.toFloat()
     val most = constraints.maxHeight
-    val shoulder = density.shoulder(hole, bar)
+    // As the person has set it for a larger or a smaller camera: that much more or less in all, half of it on each side.
+    val (extraWide, extraTall) = with(density) { Pair(store.int("notch_wide", 0).dp.toPx() / 2, store.int("notch_tall", 0).dp.toPx() / 2) }
+    val least = with(density) { hole.radius + 1.dp.toPx() }
+    val top = with(density) { hole.y - 2.dp.toPx() }
+    /** Above and below the middle of the camera. What finds no room at the top is added below. */
+    fun tallOf(usual: Float): Offset = (usual + extraTall).coerceAtLeast(least).let { v -> if (extraTall > 0f) minOf(v, maxOf(usual, top)).let { Offset(it, 2 * v - it) } else Offset(v, v) }
     val calm = with(density) { hole.radius + 5.dp.toPx() }
-    val pill = with(density) { minOf(hole.radius + 7.dp.toPx(), hole.y - 2.dp.toPx()) }
-    val neck = density.neck(hole)
+    val pill = with(density) { minOf(hole.radius + 7.dp.toPx(), top) }
+    val calmTall = tallOf(calm)
+    val pillTall = tallOf(pill)
+    val neck = (density.neck(hole) + extraWide).coerceAtLeast(least)
+    val shoulder = maxOf(density.shoulder(hole, bar), if (extraTall > 0f) calmTall.y + with(density) { 4.dp.toPx() } else 0f)
+    /** What lies beside the camera moves out with the glass. */
+    val apart = hole.copy(radius = hole.radius + extraWide.coerceAtLeast(0f))
     /** What the resting shape shows, and how much room that takes beside the camera. */
     val rests = store.int("notch_closed", NOTHING)
     val beside = when { rests == EYES && store.int("notch_eyes", 0) != ONE_EYE -> EYE; rests == FACTS -> WING; else -> 0.dp }
@@ -460,12 +506,12 @@ private fun Body(
         else -> Offset(-neck, neck)
     }
     val still = mode == Mode.IDLE && beside > 0.dp
-    val half = if (mode == Mode.BUSY) with(density) { calm + WING.toPx() } else if (still) with(density) { calm + beside.toPx() } else neck
-    val up = if (mode == Mode.BUSY || still) pill else calm
-    val down = when (mode) { Mode.IDLE -> if (still) pill else calm; Mode.BUSY -> pill; else -> shoulder + with(density) { greeting().toPx() } }
-    val form = remember { Form(half, up, down.takeIf { sides.y == neck } ?: calm) }
+    val half = if (mode == Mode.BUSY) with(density) { apart.radius + 5.dp.toPx() + WING.toPx() } else if (still) with(density) { apart.radius + 5.dp.toPx() + beside.toPx() } else neck
+    val up = if (mode == Mode.BUSY || still) pillTall.x else calmTall.x
+    val down = when (mode) { Mode.IDLE -> if (still) pillTall.y else calmTall.y; Mode.BUSY -> pillTall.y; else -> shoulder + with(density) { greeting().toPx() } }
+    val form = remember { Form(half, up, down.takeIf { sides.y == neck } ?: calmTall.y) }
     // The place to touch while closed: wider than the small pill, and down to where the status bar no longer takes the touches.
-    val strip = if (bar > 0f) bar else hole.y + shoulder - with(density) { 4.dp.toPx() }
+    val strip = if (bar > 0f) (if (hole.y > bar || extraTall > 0f) maxOf(bar, hole.y + pillTall.y) else bar) else hole.y + shoulder - with(density) { 4.dp.toPx() }
     val tall = with(density) { maxOf(48.dp.toPx(), hole.y + down, strip + 24.dp.toPx()) }
     val zone = with(density) { Offset(minOf(sides.x, -half - 8.dp.toPx(), -36.dp.toPx()), maxOf(sides.y, half + 8.dp.toPx(), 36.dp.toPx())) }
     LaunchedEffect(sides, half, down, mode, hole, tall) {
@@ -495,7 +541,7 @@ private fun Body(
     val run = remember { Animatable(1f) }
     LaunchedEffect(greeting) {
         val lit = store.bool("notch_edge_on", true) && (greeting?.event !is NotchEvent.NewSong || store.int("notch_edge_music", 1) > 0)
-        if (greeting != null && (lit || ringing)) do { run.snapTo(0f); run.animateTo(1f, tween(edgeTime(store), 120, if (store.int("notch_edge", 0) < 2) FastOutSlowInEasing else LinearEasing)); delay(900) } while (ringing)
+        if (greeting != null && (lit || ringing)) do { run.snapTo(0f); run.animateTo(1f, tween(edgeTime(store), 120, if (store.int("notch_edge", 0) < 2) FastOutSlowInEasing else LinearEasing)); delay(900) } while (timer)
         // Stopped half way round, or the light would stand still there.
         else run.snapTo(1f)
     }
@@ -522,7 +568,7 @@ private fun Body(
     val shape = store.int("notch_edge", 0)
     val own = store.int("notch_edge_color", 0)
     val glow = if (own != 0) Color(own) else if (dances) skin.fine else lastGreeting?.event?.let { colourOf(it, skin) } ?: skin.fine
-    val dot = with(density) { if (beside > 0.dp) half - 7.dp.toPx() else hole.radius + 5.4.dp.toPx() }
+    val dot = with(density) { if (beside > 0.dp) half - 7.dp.toPx() else (hole.radius + 5.4.dp.toPx() + extraWide).coerceAtLeast(least) }
     val dotUp = if (beside > 0.dp) with(density) { pill - 7.dp.toPx() } else 0f
     // Everything inside is laid out once at its final size and only uncovered, so no word moves while the glass grows.
     Box(Modifier.fillMaxSize().drawWithContent {
@@ -550,23 +596,23 @@ private fun Body(
             onTap = { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); if (pages.isEmpty()) actions.openApp("notch") else onOpen() },
             onSide = { by -> if (going.size > 1) { picked = going[(going.indexOf(busy) + by + going.size) % going.size]; view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) } },
             // Pushed back up a greeting is done with, and so is the ringing.
-            onUp = { if (ringing) actions.stopTimer(); if (greeting?.event == null) waved = true; greeted = null },
+            onUp = { if (ringing) hush(); if (greeting?.event == null) waved = true; greeted = null },
         )
 
         if (skin.style == NOTCH_GOLD) Ornament(skin, hole)
 
         if (rests != NOTHING && (mode == Mode.IDLE || showIdle)) Box(Modifier.graphicsLayer { alpha = idle.value }.clearAndSetSemantics { }) {
-            if (rests == EYES) Eyes(store, skin, hole, mode == Mode.IDLE) else Facts(store, state, hole, pill, WING)
+            if (rests == EYES) Eyes(store, skin, if (store.int("notch_eyes", 0) == ONE_EYE) hole else apart, mode == Mode.IDLE) else Facts(store, state, apart, pill, WING)
         }
         if (lastBusy != null && (mode == Mode.BUSY || showBusy)) Wings(
-            store, state, lastBusy, hole, pill,
+            store, state, lastBusy, apart, pill,
             Modifier.graphicsLayer { alpha = busyAlpha.value },
         )
         if (lastGreeting != null && (mode == Mode.GREET || showGreet)) {
             val at = remember(lastGreeting) { sides }
             Box(Modifier.absoluteOffset { IntOffset((hole.x + at.x).toInt(), (hole.y + shoulder).toInt()) }.size(with(density) { (at.y - at.x).toDp() }, density.greeting())
                 .graphicsLayer { alpha = greetAlpha.value; val s = 0.94f + 0.06f * greetAlpha.value; scaleX = s; scaleY = s; transformOrigin = TransformOrigin(0.5f, 0f) }) {
-                Greeting(store, lastGreeting.event, if (ringing) actions::stopTimer else null)
+                Greeting(store, lastGreeting.event, if (ringing) ::hush else null)
             }
         }
         if (opening || showCard || coming) {
@@ -616,10 +662,10 @@ private fun Touch(
 @Composable
 private fun saying(store: Store, state: NotchState, greeting: Say?, busy: NotchPage?): String {
     val (first, second) = if (greeting != null) words(store, greeting.event) else when (busy) {
-        NotchPage.TIMER -> state.timer?.let { t -> clockOf(leftOf(t), up = true).let { Triple(if (t.left == null) store.tr("المؤقت", "Timer") else store.tr("المؤقت موقّف", "Timer paused"), store.tr("باقي $it", "$it left"), "") } }
-        NotchPage.MUSIC -> state.song?.let { Triple(if (it.playing) store.tr("الموسيقى", "Music") else store.tr("الموسيقى موقّفة", "Music paused"), it.title, "") }
-        NotchPage.PRAYER -> state.prayer?.let { p -> Triple(store.name(p.prayer, p.at.toLocalDate()), (minutesTo(p) ?: 0).let { if (it <= 0L) store.tr("هلق", "now") else store.tr("بعد ${minutesText(store, it)}", "in ${minutesText(store, it)}") }, "") }
-        NotchPage.BATTERY -> Triple(store.tr("عم يشحن", "Charging"), "${state.power.percent}%", "")
+        NotchPage.TIMER -> state.timer?.let { t -> clockOf(leftOf(t), up = true).let { Triple(if (t.left == null) store.tr("المؤقت", "Timer") else store.tr("المؤقت متوقف", "Timer paused"), store.tr("بقي $it", "$it left"), "") } }
+        NotchPage.MUSIC -> state.song?.let { Triple(if (it.playing) store.tr("الموسيقى", "Music") else store.tr("الموسيقى متوقفة", "Music paused"), it.title, "") }
+        NotchPage.PRAYER -> state.prayer?.let { p -> Triple(store.name(p.prayer, p.at.toLocalDate()), (minutesTo(p) ?: 0).let { if (it <= 0L) store.tr("الآن", "now") else store.tr("بعد ${minutesText(store, it)}", "in ${minutesText(store, it)}") }, "") }
+        NotchPage.BATTERY -> Triple(store.tr("يُشحن الآن", "Charging"), "${state.power.percent}%", "")
         else -> null
     } ?: Triple(store.tr("نوتشي", "Notchi"), state.notes.size.let { if (it == 0 || !NotchPage.NOTES.on(store)) "" else store.tr("إشعارات: $it", "notifications: $it") }, "")
     return if (second.isEmpty()) first else "$first، $second"
@@ -663,7 +709,8 @@ private fun Wing(store: Store, state: NotchState, page: NotchPage, first: Boolea
         }
         NotchPage.PRAYER -> state.prayer?.let { next ->
             if (first) Mark(next.prayer.name, g.gold, 20.dp)
-            else Small((minutesTo(next) ?: 0).let { if (it <= 0L) store.tr("هلق", "now") else store.tr("$it د", "$it min") })
+            else if (store.bool("notch_prayer_clock", false)) Small(store.clock(next.at, false))
+            else Small((minutesTo(next) ?: 0).let { if (it <= 0L) store.tr("الآن", "now") else store.tr("$it د", "$it min") })
         }
         NotchPage.BATTERY -> if (first) Mark("bolt", g.good, 18.dp) else Small("${state.power.percent}%")
         else -> {}
@@ -702,24 +749,25 @@ fun Density.greeting() = maxOf(68.dp, (18.sp.toDp() + 16.sp.toDp()) * 1.42f + 20
 private fun colourOf(e: NotchEvent, s: Skin) = when (e) {
     is NotchEvent.Charging -> s.g.good
     is NotchEvent.BatteryLow -> s.g.bad
-    is NotchEvent.PrayerSoon, is NotchEvent.Dhikr -> if (s.g.dark) Color(0xFFE3C27A) else Color(0xFFB08430)
+    is NotchEvent.PrayerSoon, is NotchEvent.PrayerNow, is NotchEvent.Dhikr -> if (s.g.dark) Color(0xFFE3C27A) else Color(0xFFB08430)
     is NotchEvent.Water -> Color(0xFF3FA9F0)
     else -> s.fine
 }
 
 /** What a greeting says: two lines, and what stands large at their end. */
 private fun words(store: Store, e: NotchEvent?): Triple<String, String, String> = when (e) {
-    null -> Triple(store.tr("المسني تحت الكاميرا،", "Touch me below the camera,"), store.tr("أو اسحبني لتحت", "or pull me down"), "")
-    is NotchEvent.Charging -> Triple(store.tr("عم يشحن", "Charging"), full(store, e.power), "${e.power.percent}%")
-    is NotchEvent.BatteryLow -> Triple(store.tr("البطارية ضعيفة", "Battery low"), store.tr("حطّه عالشاحن", "Time to charge"), "${e.percent}%")
+    null -> Triple(store.tr("المسني تحت الكاميرا،", "Touch me below the camera,"), store.tr("أو اسحبني إلى الأسفل", "or pull me down"), "")
+    is NotchEvent.Charging -> Triple(store.tr("يُشحن الآن", "Charging"), full(store, e.power), "${e.power.percent}%")
+    is NotchEvent.BatteryLow -> Triple(store.tr("البطارية ضعيفة", "Battery low"), store.tr("ضعه على الشاحن", "Time to charge"), "${e.percent}%")
     is NotchEvent.NewNote -> Triple(e.note.title.ifBlank { e.note.app }, e.note.text.ifBlank { e.note.app }, "")
     is NotchEvent.NewSong -> Triple(e.song.title, e.song.artist, "")
     is NotchEvent.PrayerSoon -> Triple(store.name(e.next.prayer, e.next.at.toLocalDate()), minutesText(store, e.minutes.toLong()).let { store.tr("بعد $it", "in $it") }, store.clock(e.next.at, false))
-    NotchEvent.TimerDone -> Triple(store.tr("خلص الوقت", "Time is up"), store.tr("المؤقت وصل للصفر", "The timer has ended"), "")
+    is NotchEvent.PrayerNow -> Triple(store.tr("حان وقت صلاة ", "Time for ") + store.name(e.prayer, e.at.toLocalDate()), store.clock(e.at), "")
+    NotchEvent.TimerDone -> Triple(store.tr("انتهى الوقت", "Time is up"), store.tr("وصل المؤقت إلى الصفر", "The timer has ended"), "")
     is NotchEvent.Dhikr -> Triple(e.text, "", "")
-    is NotchEvent.Water -> Triple(store.tr("وقت كاسة ماء", "Time for some water"), store.tr("شربت ${e.drunk} من ${e.goal}", "${e.drunk} of ${e.goal} so far"), "")
+    is NotchEvent.Water -> Triple(store.tr("حان وقت كأس الماء", "Time for some water"), store.tr("شربت ${e.drunk} من ${e.goal}", "${e.drunk} of ${e.goal} so far"), "")
     is NotchEvent.Remind -> Triple(e.text.ifBlank { store.tr("تذكير", "Reminder") }, store.tr("تذكير", "Reminder").takeIf { e.text.isNotBlank() && e.text.length < 30 } ?: "", "")
-    is NotchEvent.Headset -> Triple(if (e.on) store.tr("السماعة اتصلت", "Earphones connected") else store.tr("السماعة انفصلت", "Earphones gone"), e.name, "")
+    is NotchEvent.Headset -> Triple(if (e.on) store.tr("اتصلت السماعة", "Earphones connected") else store.tr("انفصلت السماعة", "Earphones gone"), e.name, "")
 }
 
 /** One or two short lines about what just happened. With [onStop] it is a ringing timer. */
@@ -735,6 +783,7 @@ private fun Greeting(store: Store, e: NotchEvent?, onStop: (() -> Unit)?) {
                 is NotchEvent.NewNote -> AppIcon(e.note, 44.dp)
                 is NotchEvent.NewSong -> Cover(e.song.cover, 44.dp, 12.dp)
                 is NotchEvent.PrayerSoon -> Badge(e.next.prayer.name, g.gold)
+                is NotchEvent.PrayerNow -> Badge(e.prayer.name, g.gold)
                 NotchEvent.TimerDone -> Badge("timer", g.accentText)
                 null -> Badge("touch", g.accentText)
                 is NotchEvent.Dhikr -> Badge("beads", g.gold)
@@ -749,7 +798,7 @@ private fun Greeting(store: Store, e: NotchEvent?, onStop: (() -> Unit)?) {
             }
             if (end.isNotEmpty() && !large) Text(end, fontSize = 24.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
-        if (onStop != null) Key(store.tr("وقّف", "Stop"), true, onClick = onStop)
+        if (onStop != null) Key(store.tr("إيقاف", "Stop"), true, onClick = onStop)
     }
 }
 
@@ -832,7 +881,7 @@ private fun OpenCard(
         }) {
             if (pages.size > 1) PageMarks(store, pages, { pager.currentPage + pager.currentPageOffsetFraction }) { scope.launch { pager.animateScrollToPage(it, animationSpec = spring(0.9f, 300f)) } }
             if (learning) Text(
-                store.tr("اسحب يمين وشمال للصفحات، ولفوق لتسكّر", "Swipe sideways for the pages, up to close"),
+                store.tr("اسحب يمينًا ويسارًا للصفحات، وإلى الأعلى للإغلاق. ولترتيبها اضغط مطوّلًا على رمز واسحبه", "Swipe sideways for the pages, up to close. To arrange them hold a symbol and drag it"),
                 Modifier.fillMaxWidth().onSizeChanged { lesson = it.height }.padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 10.dp),
                 color = LocalGlass.current.soft, fontSize = 16.sp, lineHeight = 22.sp, textAlign = TextAlign.Center,
             )
@@ -849,10 +898,15 @@ private fun Modifier.sides(slide: ScrollState, english: Boolean) = graphicsLayer
     if (if (english) last else first) drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - w, size.width), Offset(size.width - w, 0f), Size(w, size.height), blendMode = BlendMode.DstIn)
 }
 
-/** A symbol for each page, to go straight to it. [at] is the page in sight, also between two; a soft round ground follows it. */
+/**
+ * A symbol for each page, to go straight to it. [at] is the page in sight, also between two; a soft round ground follows it.
+ * One that is held for a moment can be carried to another place: then they all draw together, so every place is in sight.
+ */
 @Composable
 fun PageMarks(store: Store, pages: List<NotchPage>, at: () -> Float, onPick: ((Int) -> Unit)?) {
     val skin = LocalSkin.current
+    val view = LocalView.current
+    val english = store.english
     val rest = skin.g.text.copy(alpha = if (skin.g.dark) 0.62f else 0.66f)
     // More of them than fit are pushed along, with the page in sight in the middle.
     val slide = rememberScrollState()
@@ -860,17 +914,83 @@ fun PageMarks(store: Store, pages: List<NotchPage>, at: () -> Float, onPick: ((I
     val mark = with(LocalDensity.current) { MARKS.toPx() }
     LaunchedEffect(pages.size, across) { snapshotFlow(at).collectLatest { slide.scrollTo((mark * (it + 0.5f) - across / 2f).roundToInt().coerceAtLeast(0)) } }
     val more = across > 0 && mark * pages.size > across
-    Row(Modifier.fillMaxWidth().height(MARKS).onSizeChanged { across = it.width }.then(if (more) Modifier.sides(slide, store.english).horizontalScroll(slide) else Modifier), Arrangement.Center) {
-        Row(Modifier.drawBehind {
-            val x = MARKS.toPx() * (at().coerceIn(0f, pages.lastIndex.toFloat()) + 0.5f)
-            drawCircle(skin.fine.copy(alpha = 0.20f), 19.dp.toPx(), Offset(if (store.english) x else size.width - x, center.y))
-        }) {
-            pages.forEachIndexed { i, page ->
-                val name = store.tr(page.ar, page.en)
-                Box(Modifier.size(MARKS).clip(CircleShape).then(if (onPick == null) Modifier else Modifier.clickable { onPick(i) }.semantics { contentDescription = name; role = Role.Tab; selected = at().roundToInt() == i }), Alignment.Center) {
-                    Canvas(Modifier.size(22.dp)) { mark(page.mark, lerp(rest, skin.g.accentText, (1f - abs(i - at())).coerceIn(0f, 1f))) }
+
+    var held by remember { mutableStateOf<NotchPage?>(null) }
+    var finger by remember { mutableFloatStateOf(0f) }
+    var order by remember { mutableStateOf(pages) }
+    val all by rememberUpdatedState(pages)
+    /** The middle of place [i]: as they stand in the row, or drawn together. */
+    fun seat(i: Int, together: Boolean): Float {
+        val step = if (together) minOf(mark, across / pages.size.toFloat()) else mark
+        val from = if (together || !more) (across - step * pages.size) / 2 else -slide.value.toFloat()
+        return (from + step * (i + 0.5f)).let { if (english) it else across - it }
+    }
+    fun nearest(x: Float, together: Boolean) = all.indices.minByOrNull { abs(seat(it, together) - x) } ?: 0
+    val usual = LocalViewConfiguration.current
+    val quick = remember(usual) { object : ViewConfiguration by usual { override val longPressTimeoutMillis = 220L } }
+    val name = store.tr("تقديم", "Move forward") to store.tr("تأخير", "Move back")
+
+    CompositionLocalProvider(LocalViewConfiguration provides if (onPick == null) usual else quick) {
+        Box(Modifier.fillMaxWidth().height(MARKS).onSizeChanged { across = it.width }.then(if (onPick == null) Modifier else Modifier.pointerInput(english) {
+            detectDragGesturesAfterLongPress({ o ->
+                order = all
+                held = all.getOrNull(nearest(o.x, false))
+                finger = o.x
+                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            }, {
+                // Those that are switched off keep their places among the rest.
+                if (order != all) { val seen = order.iterator(); store.set("notch_order", notchOrder(store).joinToString(",") { (if (it in all) seen.next() else it).name }) }
+                held = null
+            }, { held = null }) { change, by ->
+                change.consume()
+                finger = (finger + by.x).coerceIn(mark * 0.46f, across - mark * 0.46f)
+                val page = held ?: return@detectDragGesturesAfterLongPress
+                val to = nearest(finger, true)
+                if (order.indexOf(page) != to) { order = order.toMutableList().apply { remove(page); add(to, page) }; view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+            }
+        }), AbsoluteAlignment.TopLeft) {
+            Row(Modifier.fillMaxSize().graphicsLayer { alpha = if (held == null) 1f else 0f }.then(if (more) Modifier.sides(slide, english).horizontalScroll(slide, held == null) else Modifier), Arrangement.Center) {
+                Row(Modifier.drawBehind {
+                    val x = MARKS.toPx() * (at().coerceIn(0f, pages.lastIndex.toFloat()) + 0.5f)
+                    drawCircle(skin.fine.copy(alpha = 0.20f), 19.dp.toPx(), Offset(if (english) x else size.width - x, center.y))
+                }) {
+                    pages.forEachIndexed { i, page ->
+                        val label = store.tr(page.ar, page.en)
+                        Box(Modifier.size(MARKS).clip(CircleShape).then(if (onPick == null) Modifier else Modifier.clickable { onPick(i) }.semantics {
+                            contentDescription = label; role = Role.Tab; selected = at().roundToInt() == i
+                            customActions = listOfNotNull(pages.getOrNull(i - 1)?.let { CustomAccessibilityAction(name.first) { notchMove(store, page, it); true } }, pages.getOrNull(i + 1)?.let { CustomAccessibilityAction(name.second) { notchMove(store, page, it); true } })
+                        }), Alignment.Center) {
+                            Canvas(Modifier.size(22.dp)) { mark(page.mark, lerp(rest, skin.g.accentText, (1f - abs(i - at())).coerceIn(0f, 1f))) }
+                        }
+                    }
                 }
+            }
+            // The same symbols once more, free to move.
+            if (held != null) {
+                var together by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { together = true }
+                order.forEachIndexed { i, page -> key(page) {
+                    val up = page == held
+                    val x by animateFloatAsState(seat(if (together) i else pages.indexOf(page), together), spring(0.82f, 700f), label = "seat")
+                    val size by animateFloatAsState(if (up) 1.2f else if (together && more) 0.86f else 1f, spring(0.7f, 600f), label = "size")
+                    Canvas(Modifier.zIndex(if (up) 1f else 0f).absoluteOffset { IntOffset(((if (up) finger else x) - mark / 2).roundToInt(), 0) }.size(MARKS).graphicsLayer { scaleX = size; scaleY = size }) {
+                        if (up) {
+                            drawCircle(lerp(skin.fill.first(), skin.fill.last(), 0.5f).copy(alpha = 1f), 18.dp.toPx())
+                            drawCircle(skin.fine, 18.dp.toPx(), style = Stroke(1.6.dp.toPx()))
+                        }
+                        val s = 22.dp.toPx()
+                        translate((this.size.width - s) / 2, (this.size.height - s) / 2) { drawIn(s) { mark(page.mark, if (up) skin.g.text else rest) } }
+                    }
+                } }
             }
         }
     }
+}
+
+/** [draw] as if the canvas were a square of [side]. */
+private inline fun DrawScope.drawIn(side: Float, draw: DrawScope.() -> Unit) {
+    val before = drawContext.size
+    drawContext.size = Size(side, side)
+    draw()
+    drawContext.size = before
 }

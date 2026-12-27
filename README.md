@@ -11,7 +11,7 @@
 |:---:|:---:|:---:|:---:|:---:|
 | 11 looks, 41 outfits, 204 pieces | music, prayers, weather, tasks… | in several styles, with your colours | or a sound file of your own | about 11 MB |
 
-![Version](https://img.shields.io/badge/Version-0.9.0-ff7a00?style=for-the-badge&labelColor=11141c)
+![Version](https://img.shields.io/badge/Version-0.10.0-ff7a00?style=for-the-badge&labelColor=11141c)
 ![Android 12 and newer](https://img.shields.io/badge/Android-12+-ff7a00?style=for-the-badge&labelColor=11141c)
 ![No ads](https://img.shields.io/badge/Ads-none-ff7a00?style=for-the-badge&labelColor=11141c)
 [![License](https://img.shields.io/badge/License-GPL--3.0-ff7a00?style=for-the-badge&labelColor=11141c)](LICENSE)
@@ -46,9 +46,10 @@ Eleven ready-made looks and 41 outfits. Then choose each thing alone: the colour
 
 <p align="center"><img src="docs/readme/en/quran.webp" alt="The prayer times, the index of the Quran, a page of it, and the adhkar" width="860"></p>
 
-- **Prayer times** are worked out on the phone, without the internet, in 13 methods and for both asr schools. Pick your city, or let the phone find it.
-- **The adhan** comes at its minute, even with the phone asleep. Each prayer has its own voice, loudness and kind: adhan, vibration, a notice or nothing. Lay the phone on its face and it stops.
-- **The Quran** in the Uthmani script with Al-Tafsir al-Muyassar: search, bookmarks, several page styles, and a khatma split over the days you choose.
+- **Prayer times** come from where you choose: worked out on the phone without the internet, in 20 methods or with your own angles; from AlAdhan online; or from your mosque's timetable in a file. Every method shows today's times, to compare with your mosque. On a journey the city changes by itself, if you like.
+- **The adhan** comes at its minute, even with the phone asleep, and through your headphones when they are in. Each prayer has its own voice, loudness and kind, and a screen whose picture tells its time of day, or just a notice. Lay the phone on its face and it stops.
+- **The Quran** in the Uthmani script and by the pages of the Medina mushaf, with Al-Tafsir al-Muyassar, search and bookmarks.
+- **A khatma in pages:** choose how many a day and read them at once or a few every hour. Your place is kept to the verse.
 - **Morning and evening adhkar** with a counter and a reminder, and a tasbih.
 - **Qibla, Hijri calendar and a Ramadan timetable.**
 
@@ -56,9 +57,9 @@ Eleven ready-made looks and 41 outfits. Then choose each thing alone: the colour
 
 <p align="center"><img src="docs/readme/en/more.webp" alt="The qibla, the widgets, Notchi on the home screen and the Ramadan timetable" width="860"></p>
 
-**Notchi** is glass around the camera. Touch just below it and it grows: music, adhkar, the next prayer, the weather, a focus timer, tasks, water, reminders, a calendar, controls, a shelf, the battery and your notifications. Each page has its own switch, and the order is yours. Closed, it can show nothing, two facts, or a pair of eyes that get sleepy at night.
+**Notchi** is glass around the camera. Touch just below it and it grows: music, adhkar, the next prayer, the weather, a focus timer, tasks, water, reminders, a calendar, controls, a shelf, the battery and your notifications. Drag its pages into your order, and choose its colour, transparency, place, width and height to suit your phone's camera. Closed, it can show nothing, two facts, or a pair of eyes that get sleepy at night.
 
-**The widgets**: clock and date, the next prayer, today's times, a saying, and the battery. Each in several styles, with its own colour, background and transparency.
+**The widgets**: clock and date, the next prayer, today's times, a verse or hadith, and the battery. Every copy on your screen can have its own style, colour, background, text size and language.
 
 Everything comes in light and dark, in Arabic (right to left) and in English.
 
@@ -87,6 +88,7 @@ No account, no ads, and nothing about you is collected. Your city and location, 
 |---|---|
 | New versions, until you switch that off | github.com |
 | The weather in Notchi, only once you switch it on: the rounded place of your city | api.open-meteo.com |
+| Prayer times from the internet, only if you choose that source: the rounded place of your city and the method | api.aladhan.com |
 
 Every permission is asked for only when a part needs it, with a sentence why. There is no accessibility service.
 
@@ -115,10 +117,10 @@ powershell -ExecutionPolicy Bypass -File native\build.ps1
 |---|---|
 | `app` | The app (Kotlin and Jetpack Compose) |
 | `native` | How Mishmish is drawn, dressed and moved (Rust), from the PC program |
-| `tools` | Puts out new versions; checks of the prayer times and of the Quran's text |
-| `design` | The first sketches |
+| `tools` | Puts out new versions; checks of the prayer times and of the Quran's text and pages |
+| `design` | The first sketches and the icons to choose from |
 
-**A new release:** `node tools/release.js version 0.9.1`, write what is new in `news.json`, then `node tools/release.js build`, commit, and `node tools/release.js publish`. Every phone with the app hears of it.
+**A new release:** `node tools/release.js version 0.10.1`, write what is new in `news.json`, then `node tools/release.js build`, commit, and `node tools/release.js publish`. Every phone with the app hears of it.
 
 `assembleEmulator` makes the same app for the emulator. The builds are signed with the debug key of the computer they are made on, so an update has to come from the same one.
 
@@ -127,7 +129,7 @@ powershell -ExecutionPolicy Bypass -File native\build.ps1
 | Who | What |
 |---|---|
 | [Flix Desk](https://github.com/Sattout-Flix/Flix-Desk) | Mishmish, his notes, and the look of Notchi (GPL-3.0) |
-| [Tanzil](https://tanzil.net) | The text of the Quran |
+| [Tanzil](https://tanzil.net) | The text of the Quran, and where the pages of the Medina mushaf begin (CC BY) |
 | King Fahd Glorious Quran Printing Complex | Al-Tafsir al-Muyassar |
 | [Hisn al-Muslim](https://hisnmuslim.com) | The adhkar |
 | [PrayTimes](https://praytimes.org) and [AlAdhan](https://aladhan.com) | How prayer times are worked out, and what ours were compared with |

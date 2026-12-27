@@ -24,27 +24,44 @@ enum class Prayer { FAJR, SUNRISE, DHUHR, ASR, MAGHRIB, ISHA }
 /** Shadow length that starts Asr: Hanafi is 2, the other three schools are 1. */
 enum class AsrSchool(val factor: Int) { STANDARD(1), HANAFI(2) }
 
-enum class Method(
+/** How an authority works out the times. */
+class Rule(
     val fajr: Double,
     val ishaAngle: Double?,
     /** Minutes after maghrib when there is no angle: usual, and in Ramadan. */
     val ishaAfter: Pair<Int, Int> = 0 to 0,
     /** The authority's own minutes for each of the six. */
     val tune: IntArray = IntArray(6),
+    /** How far the sun has sunk at maghrib; most take its setting. */
+    val maghrib: Double = 0.833,
 ) {
-    MWL(18.0, 17.0),
-    MAKKAH(18.5, null, 90 to 120),
-    JORDAN(18.0, 18.0, tune = intArrayOf(0, 0, 0, 0, 5, 0)),
-    EGYPT(19.5, 17.5),
-    KARACHI(18.0, 18.0),
-    ISNA(15.0, 15.0),
-    DUBAI(18.2, 18.2, tune = intArrayOf(0, 0, 3, 1, 3, 0)),
-    KUWAIT(18.0, 17.5),
-    QATAR(18.0, null, 90 to 90),
-    TURKEY(18.0, 17.0, tune = intArrayOf(0, -7, 5, 4, 7, 0)),
-    MOROCCO(19.0, 17.0, tune = intArrayOf(0, 0, 5, 0, 5, 0)),
-    SOUTHEAST_ASIA(20.0, 18.0),
-    FRANCE(12.0, 12.0),
+    val sign get() = "$fajr,$ishaAngle,${ishaAfter.first}"
+}
+
+/** [online] is its number at aladhan.com. */
+enum class Method(val rule: Rule, val online: Int) {
+    MWL(Rule(18.0, 17.0), 3),
+    MAKKAH(Rule(18.5, null, 90 to 120), 4),
+    JORDAN(Rule(18.0, 18.0, tune = intArrayOf(0, 0, 0, 0, 5, 0)), 23),
+    EGYPT(Rule(19.5, 17.5), 5),
+    KARACHI(Rule(18.0, 18.0), 1),
+    ISNA(Rule(15.0, 15.0), 2),
+    DUBAI(Rule(18.2, 18.2, tune = intArrayOf(0, 0, 3, 1, 3, 0)), 16),
+    KUWAIT(Rule(18.0, 17.5), 9),
+    QATAR(Rule(18.0, null, 90 to 90), 10),
+    GULF(Rule(19.5, null, 90 to 90), 8),
+    TURKEY(Rule(18.0, 17.0, tune = intArrayOf(0, -7, 5, 4, 7, 0)), 13),
+    MOROCCO(Rule(19.0, 17.0, tune = intArrayOf(0, 0, 5, 0, 5, 0)), 21),
+    ALGERIA(Rule(18.0, 17.0), 19),
+    TUNISIA(Rule(18.0, 18.0), 18),
+    SOUTHEAST_ASIA(Rule(20.0, 18.0), 11),
+    RUSSIA(Rule(16.0, 15.0), 14),
+    FRANCE(Rule(12.0, 12.0), 12),
+    PORTUGAL(Rule(18.0, null, 77 to 77, tune = intArrayOf(0, 0, 5, 0, 3, 3)), 22),
+    TEHRAN(Rule(17.7, 14.0, maghrib = 4.5), 7),
+    JAFARI(Rule(16.0, 14.0, maghrib = 4.0), 0),
+    /** The person's own angles, see [com.flix.deskmobile.Store.rule]. */
+    CUSTOM(Rule(18.0, 17.0), 99),
 }
 
 object PrayerTimes {
@@ -72,7 +89,7 @@ object PrayerTimes {
         latitude: Double,
         longitude: Double,
         zone: ZoneId,
-        method: Method,
+        method: Rule,
         school: AsrSchool = AsrSchool.STANDARD,
         adjust: Map<Prayer, Int> = emptyMap(),
     ): List<ZonedDateTime> {
@@ -99,7 +116,7 @@ object PrayerTimes {
                 angle(0.833, guess[1] / 24, true),
                 noon(guess[2] / 24),
                 asr(guess[3] / 24),
-                angle(0.833, guess[4] / 24, false),
+                angle(method.maghrib, guess[4] / 24, false),
                 method.ishaAngle?.let { angle(it, guess[5] / 24, false) } ?: Double.NaN,
             )
             for (i in t.indices) if (!t[i].isNaN()) guess[i] = t[i]

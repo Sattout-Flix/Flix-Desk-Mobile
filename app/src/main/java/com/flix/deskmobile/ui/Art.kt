@@ -191,7 +191,7 @@ private fun Path.arch(cx: Float, base: Float, w: Float, h: Float) {
 }
 
 /** The lit part of the moon on a given day of the hijri month. */
-private fun moon(c: Offset, r: Float, day: Int): Path {
+internal fun moon(c: Offset, r: Float, day: Int): Path {
     val age = (day.coerceIn(2, 28)) / 29.5
     val k = cos(2 * PI * age).toFloat()
     val waxing = age < 0.5
@@ -209,9 +209,9 @@ private fun moon(c: Offset, r: Float, day: Int): Path {
  * The mosque keeps its size by width, so it sits at the bottom of any height.
  */
 @Composable
-fun SkyScene(sky: Sky, light: Light, moonDay: Int, ground: Color, modifier: Modifier = Modifier, scale: Float = 1f, middle: Float = 0.5f) {
+fun SkyScene(sky: Sky, light: Light, moonDay: Int, ground: Color, modifier: Modifier = Modifier, scale: Float = 1f, middle: Float = 0.5f, arc: Float = 150f) {
     Spacer(modifier.drawWithCache {
-        val paint = scene(size, sky, light, moonDay, ground, scale, middle)
+        val paint = scene(size, sky, light, moonDay, ground, scale, middle, arc = arc)
         onDrawBehind { paint() }
     })
 }

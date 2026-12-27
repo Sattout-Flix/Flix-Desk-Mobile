@@ -101,7 +101,7 @@ fun LookPage(store: Store) {
     Pictures(store.tr("شكل قسم الصلاة", "Prayer screen"), PRAYER_STYLES.mapIndexed { i, n -> i to store.tr(n.first, n.second) }, home, 3, 360, 600, { store.set("home_style", it) }) { HomePicture(store, it) }
     Pictures(store.tr("شكل فهرس القرآن", "Quran index"), QURAN_LISTS.mapIndexed { i, n -> i to store.tr(n.first, n.second) }, store.int("quran_list", 0), 2, 360, 340, { store.set("quran_list", it) }) { IndexPicture(store, it == 1) }
     ReadingPictures(store)
-    Pictures(store.tr("الوضع", "Mode"), listOf(0 to store.tr("تلقائي", "Auto"), 1 to store.tr("فاتح", "Light"), 2 to store.tr("غامق", "Dark")), store.int("theme", 0), 3, 360, 600, { store.set("theme", it) }) { mode ->
+    Pictures(store.tr("الوضع", "Mode"), listOf(0 to store.tr("تلقائي", "Auto"), 1 to store.tr("فاتح", "Light"), 2 to store.tr("داكن", "Dark")), store.int("theme", 0), 3, 360, 600, { store.set("theme", it) }) { mode ->
         when (mode) {
             1 -> Themed(false) { HomePicture(store, home) }
             2 -> Themed(true) { HomePicture(store, home) }
@@ -128,9 +128,9 @@ fun LookPage(store: Store) {
 @Composable
 fun ReadingPictures(store: Store) {
     val theme = store.int("read_theme", 0)
-    val layout = store.int("read_layout", 1)
+    val layout = readLayout(store)
     Pictures(store.tr("خلفية القراءة", "Reading background"), READ_THEMES.mapIndexed { i, n -> i to store.tr(n.first, n.second) }, theme, 3, 360, 500, { store.set("read_theme", it) }) { ReaderPicture(store, it, layout) }
-    Pictures(store.tr("ترتيب الآيات", "Verse layout"), READ_LAYOUTS.mapIndexed { i, n -> i to store.tr(n.first, n.second) }, layout, 2, 360, 400, { store.set("read_layout", it) }) { ReaderPicture(store, theme, it) }
+    Pictures(store.tr("ترتيب الآيات", "Verse layout"), READ_LAYOUTS.mapIndexed { i, n -> i to store.tr(n.first, n.second) }.reversed(), layout, 3, 360, 500, { readLayout(store, it) }) { ReaderPicture(store, theme, it) }
 }
 
 @Composable

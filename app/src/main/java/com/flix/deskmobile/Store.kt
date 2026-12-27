@@ -8,6 +8,8 @@ import com.flix.deskmobile.prayer.AsrSchool
 import com.flix.deskmobile.prayer.Method
 import com.flix.deskmobile.prayer.Prayer
 import com.flix.deskmobile.prayer.PrayerTimes
+import com.flix.deskmobile.prayer.Rule
+import com.flix.deskmobile.prayer.Sources
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -24,7 +26,8 @@ private val methodKeys = mapOf(
     "mwl" to Method.MWL, "makkah" to Method.MAKKAH, "jordan" to Method.JORDAN, "egypt" to Method.EGYPT,
     "karachi" to Method.KARACHI, "isna" to Method.ISNA, "dubai" to Method.DUBAI, "kuwait" to Method.KUWAIT,
     "qatar" to Method.QATAR, "turkey" to Method.TURKEY, "morocco" to Method.MOROCCO,
-    "sea" to Method.SOUTHEAST_ASIA, "france" to Method.FRANCE,
+    "sea" to Method.SOUTHEAST_ASIA, "france" to Method.FRANCE, "algeria" to Method.ALGERIA, "tunisia" to Method.TUNISIA,
+    "russia" to Method.RUSSIA, "tehran" to Method.TEHRAN,
 )
 
 fun Context.asset(name: String): List<String> =
@@ -51,7 +54,8 @@ object Cities {
 }
 
 /** All settings. Kept in device-protected storage so alarms work right after a restart. */
-class Store(context: Context) {
+/** [tongue] is for a widget with a language of its own; empty means the app's. */
+class Store(context: Context, private val tongue: String = "") {
     val context: Context = context.applicationContext.createDeviceProtectedStorageContext()
     val prefs: SharedPreferences = this.context.getSharedPreferences("flix", Context.MODE_PRIVATE)
 
@@ -69,7 +73,9 @@ class Store(context: Context) {
         e.apply()
     }
 
-    val english get() = string("lang", "ar") == "en"
+    val english get() = tongue.ifEmpty { string("lang", "ar") } == "en"
+    /** It speaks another language than the app does. */
+    val foreign get() = english != (string("lang", "ar") == "en")
     fun tr(ar: String, en: String) = if (english) en else ar
 
     val chosen get() = prefs.contains("city")
@@ -85,6 +91,8 @@ class Store(context: Context) {
     /** "" means: the method that goes with the city. */
     val methodChoice get() = string("method", "")
     val method get() = Method.entries.firstOrNull { it.name == methodChoice } ?: city.method
+    /** What [method] says, or the angles the person has entered. */
+    val rule get() = if (method != Method.CUSTOM) method.rule else int("own_after", 0).let { Rule(int("own_fajr", 180) / 10.0, if (it > 0) null else int("own_isha", 170) / 10.0, it to it) }
     val school get() = if (bool("hanafi", false)) AsrSchool.HANAFI else AsrSchool.STANDARD
     fun adjust(p: Prayer) = int("adjust_${p.name}", 0)
     fun alert(p: Prayer) = Alert.valueOf(string("alert_${p.name}", if (p == Prayer.SUNRISE) "SILENT" else "ADHAN"))
@@ -93,7 +101,9 @@ class Store(context: Context) {
     val before get() = int("before", 10)
 
     fun times(date: LocalDate = today()): List<ZonedDateTime> = city.let { c ->
-        PrayerTimes.of(date, c.lat, c.lng, ZoneId.of(c.zone), method, school, Prayer.entries.associateWith(::adjust))
+        val zone = ZoneId.of(c.zone)
+        val ours = PrayerTimes.of(date, c.lat, c.lng, zone, rule, school, Prayer.entries.associateWith(::adjust))
+        Sources.found(this, date)?.let { Sources.join(ours, it, date, zone, ::adjust) } ?: ours
     }
 
     fun now(): ZonedDateTime = ZonedDateTime.now(ZoneId.of(city.zone))

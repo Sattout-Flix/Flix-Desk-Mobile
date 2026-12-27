@@ -7,7 +7,7 @@ import java.time.ZonedDateTime
 
 /** The pages of Notchi, each with its own switch in the settings. */
 enum class NotchPage(val ar: String, val en: String) {
-    MUSIC("الموسيقى", "Music"), DHIKR("الأذكار", "Adhkar"), PRAYER("الصلاة الجاية", "Next prayer"), WEATHER("الطقس", "Weather"), TIMER("المؤقت", "Timer"),
+    MUSIC("الموسيقى", "Music"), DHIKR("الأذكار", "Adhkar"), PRAYER("الصلاة القادمة", "Next prayer"), WEATHER("الطقس", "Weather"), TIMER("المؤقت", "Timer"),
     TASKS("المهام", "Tasks"), WATER("الماء", "Water"), REMIND("التذكيرات", "Reminders"), CALENDAR("التقويم", "Calendar"),
     CONTROL("التحكم", "Controls"), SHELF("الرف", "Shelf"), BATTERY("البطارية والشحن", "Battery"), NOTES("الإشعارات", "Notifications");
 
@@ -18,7 +18,7 @@ enum class NotchPage(val ar: String, val en: String) {
 const val NOTHING = 0
 const val EYES = 1
 const val FACTS = 2
-val NOTCH_FACTS = linkedMapOf("" to ("فاضي" to "Empty"), "date" to ("اليوم بالشهر" to "Day"), "hijri" to ("اليوم بالهجري" to "Hijri day"), "prayer" to ("الصلاة الجاية" to "Next prayer"),
+val NOTCH_FACTS = linkedMapOf("" to ("لا شيء" to "Empty"), "date" to ("اليوم من الشهر" to "Day"), "hijri" to ("اليوم الهجري" to "Hijri day"), "prayer" to ("الصلاة القادمة" to "Next prayer"),
     "battery" to ("البطارية" to "Battery"), "weather" to ("الطقس" to "Weather"), "tasks" to ("المهام" to "Tasks"), "water" to ("الماء" to "Water"))
 fun fact(store: Store, first: Boolean) = store.string(if (first) "notch_fact_a" else "notch_fact_b", if (first) "hijri" else "battery").takeIf { it in NOTCH_FACTS } ?: ""
 
@@ -46,7 +46,12 @@ data class NotchState(
     val power: Power = Power(100, false, null), val notes: List<Note> = emptyList(),
     /** The timer is over and still sounding; [NotchActions.stopTimer] ends it. */
     val ringing: Boolean = false,
+    /** The prayer whose adhan sounds right now; [NotchActions.stopAdhan] ends it. */
+    val adhan: Prayer? = null,
 )
+
+/** The prayers Notchi speaks of. */
+fun notchPrayer(store: Store, p: Prayer) = p.name in store.string("notch_prayers", (Prayer.entries - Prayer.SUNRISE).joinToString(",")).split(',')
 
 /** Something that just happened, for which the closed shape widens for a moment. */
 sealed interface NotchEvent {
@@ -55,6 +60,8 @@ sealed interface NotchEvent {
     data class NewNote(val note: Note) : NotchEvent
     data class NewSong(val song: Song) : NotchEvent
     data class PrayerSoon(val next: NextPrayer, val minutes: Int) : NotchEvent
+    /** Its time has come, whether the adhan sounds or not. */
+    data class PrayerNow(val prayer: Prayer, val at: ZonedDateTime) : NotchEvent
     data object TimerDone : NotchEvent
     data class Dhikr(val text: String) : NotchEvent
     data class Water(val drunk: Int, val goal: Int) : NotchEvent
@@ -71,6 +78,7 @@ interface NotchActions {
     fun pauseTimer()
     fun resumeTimer()
     fun stopTimer()
+    fun stopAdhan()
     fun openNote(key: String)
     fun dismissNote(key: String)
     /** Opens the app itself at one of its pages. */

@@ -46,7 +46,7 @@ val PRAYER_STYLES = listOf("قائمة" to "List", "بطاقات" to "Cards", "�
 private fun left(store: Store, to: ZonedDateTime, now: ZonedDateTime): String {
     val s = Duration.between(now, to).seconds.coerceAtLeast(0)
     return "%d:%02d:%02d".format(java.util.Locale.ENGLISH, s / 3600, s / 60 % 60, s % 60)
-        .let { store.tr("باقي $it", "in $it") }
+        .let { store.tr("بقي $it", "in $it") }
 }
 
 fun moonDay(store: Store): Int = HijrahDate.from(store.today().plusDays(store.int("hijri_shift", 0).toLong())).get(ChronoField.DAY_OF_MONTH)
@@ -135,7 +135,7 @@ fun Home(store: Store, version: Int, go: (String) -> Unit) {
         // After isha the list turns to the coming day.
         val day = at.toLocalDate()
         val shown = remember(version, day) { store.times(day) }
-        if (day != now.toLocalDate()) Text(store.tr("مواقيت بكرا", "Tomorrow"), color = g.gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        if (day != now.toLocalDate()) Text(store.tr("مواقيت الغد", "Tomorrow"), color = g.gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Times(store, store.int("home_style", 0), shown, now, next, go)
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -162,7 +162,7 @@ fun Home(store: Store, version: Int, go: (String) -> Unit) {
                 Rule()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Soft(saying.who, Modifier.weight(1f))
-                    Chip(store.tr("غيرها ↻", "Another ↻"), false) { Alerts.newSaying(store.context, notify = false) }
+                    Chip(store.tr("غيّرها ↻", "Another ↻"), false) { Alerts.newSaying(store.context, notify = false) }
                 }
             }
         }

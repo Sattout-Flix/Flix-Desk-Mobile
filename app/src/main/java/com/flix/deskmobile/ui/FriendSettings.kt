@@ -80,10 +80,10 @@ fun FriendSettings(store: Store, version: Int) {
     Column(Modifier.fillMaxSize().padding(top = 14.dp), Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Title(store.string("friend_name", "").ifBlank { store.tr("مشمش", "Mishmish") })
-            Soft(store.tr("المسه، أو اسحبه وارميه", "Touch him, or pick him up"), Modifier.weight(1f))
+            Soft(store.tr("المسه، أو اسحبه وارمه", "Touch him, or pick him up"), Modifier.weight(1f))
         }
         Preview(store, yard, version)
-        val parts = listOf(store.tr("عنايته", "Care"), store.tr("الشكل", "Look"), store.tr("الملابس", "Clothes"), store.tr("السلوك", "Behaviour"), store.tr("الورقة الصفرا", "Yellow notes"))
+        val parts = listOf(store.tr("العناية به", "Care"), store.tr("الشكل", "Look"), store.tr("الملابس", "Clothes"), store.tr("السلوك", "Behaviour"), store.tr("الورقة الصفراء", "Yellow notes"))
         var part by rememberSaveable { mutableIntStateOf(0) }
         val seat = remember { parts.map { BringIntoViewRequester() } }
         LaunchedEffect(part) { seat[part].bringIntoView() }
@@ -91,12 +91,13 @@ fun FriendSettings(store: Store, version: Int) {
         Box(Modifier.weight(1f).fade(8.dp, 0.dp)) { key(part) { Page {
             when (part) {
                 0 -> {
-                    Toggle(store.tr("تشغيل مشمش", "Mishmish on"), if (on && !allowed) store.tr("ناقص إذن", "A permission is missing") else if (on) awayText(store, away) else store.tr("بيعيش على شاشتك فوق كل التطبيقات", "He lives on your screen, over every app"), on) { store.set("friend_on", it) }
-                    if (on && !allowed) Ask(store, store.tr("حتى يمشي فوق التطبيقات، بدو إذن «الظهور في الأعلى».", "To walk over other apps he needs “appear on top”."),
-                        store.tr("اختار Flix Desk، وبعدها فعّل الإذن.", "Choose Flix Desk, then switch it on.")) {
+                    Toggle(store.tr("تشغيل مشمش", "Mishmish on"), if (on && !allowed) store.tr("ينقصه إذن", "A permission is missing") else if (on) awayText(store, away) else store.tr("يعيش على شاشتك فوق كل التطبيقات", "He lives on your screen, over every app"), on) { store.set("friend_on", it) }
+                    if (on && !allowed) Ask(store, store.tr("ليمشي فوق التطبيقات يحتاج إلى إذن «الظهور في الأعلى».", "To walk over other apps he needs “appear on top”."),
+                        store.tr("اختر Flix Desk، ثم فعّل الإذن.", "Choose Flix Desk, then switch it on.")) {
                         context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
                     }
                     CarePart(store, yard, version)
+                    if (on && allowed) Notice(store, seen)
                 }
                 1 -> BodyPart(store, dress)
                 2 -> ClothesPart(store, dress, yard)
@@ -109,11 +110,11 @@ fun FriendSettings(store: Store, version: Int) {
 }
 
 private fun awayText(s: Store, away: Int?) = when (away) {
-    null -> s.tr("بيطلع على الشاشة بس تترك هالصفحة", "He is on your screen once you leave this page")
-    0 -> s.tr("البطارية ضعيفة، فبيرجع لما تشحن", "The battery is low: he is back once you charge")
-    1 -> s.tr("راح مشوار، وبيرجع بعد دقيقة", "He is out, and back in a minute")
-    2 -> s.tr("راح مشوار، وبيرجع بعد دقيقتين", "He is out, and back in 2 minutes")
-    else -> s.tr("راح مشوار، وبيرجع بعد $away ${if (away <= 10) "دقايق" else "دقيقة"}", "He is out, and back in $away minutes")
+    null -> s.tr("يظهر على الشاشة عندما تترك هذه الصفحة", "He is on your screen once you leave this page")
+    0 -> s.tr("البطارية ضعيفة، وسيعود بعد الشحن", "The battery is low: he is back once you charge")
+    1 -> s.tr("ذهب في مشوار، ويعود بعد دقيقة", "He is out, and back in a minute")
+    2 -> s.tr("ذهب في مشوار، ويعود بعد دقيقتين", "He is out, and back in 2 minutes")
+    else -> s.tr("ذهب في مشوار، ويعود بعد $away ${if (away <= 10) "دقائق" else "دقيقة"}", "He is out, and back in $away minutes")
 }
 
 // How it is, and what one can do for it.
@@ -128,16 +129,16 @@ private fun CarePart(store: Store, yard: Yard, version: Int) {
     Card {
         Text(store.tr("أطعمه", "Feed him"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
-        Chips(listOf("eat_apricot" to store.tr("🍑 مشمش", "🍑 Apricot"), "eat_cookie" to store.tr("🍪 بسكوت", "🍪 Cookie"), "eat_milk" to store.tr("🥛 حليب", "🥛 Milk"), "eat_candy" to store.tr("🍬 سكّرة", "🍬 Candy")), { false }) { yard.ask(it) }
+        Chips(listOf("eat_apricot" to store.tr("🍑 مشمش", "🍑 Apricot"), "eat_cookie" to store.tr("🍪 بسكويت", "🍪 Cookie"), "eat_milk" to store.tr("🥛 حليب", "🥛 Milk"), "eat_candy" to store.tr("🍬 سكّرة", "🍬 Candy")), { false }) { yard.ask(it) }
         Spacer(Modifier.height(16.dp))
-        Text(store.tr("اعتني فيه", "Look after him"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(store.tr("اعتنِ به", "Look after him"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
-        Chips(listOf("wash" to store.tr("🛁 حمّمه", "🛁 Wash"), "trim" to store.tr("✂️ قصّ شعره", "✂️ Cut his fur"), "ball" to store.tr("⚽ العب معه", "⚽ Play"), "dance" to store.tr("🎵 خليه يرقص", "🎵 Let him dance"), "sleep" to store.tr("😴 نيّمه", "😴 Put him to sleep")), { false }) { yard.ask(it) }
+        Chips(listOf("wash" to store.tr("🛁 حمّمه", "🛁 Wash"), "trim" to store.tr("✂️ قصّ شعره", "✂️ Cut his fur"), "ball" to store.tr("⚽ العب معه", "⚽ Play"), "dance" to store.tr("🎵 دعه يرقص", "🎵 Let him dance"), "sleep" to store.tr("😴 دعه ينام", "😴 Put him to sleep")), { false }) { yard.ask(it) }
         Spacer(Modifier.height(12.dp))
-        Soft(store.tr("ولما يكون على الشاشة: طوّل اللمسة عليه، وبتطلعلك نفس الأشياء.", "While he is on the screen, hold him for the same things."))
+        Soft(store.tr("وعندما يكون على الشاشة: المسه مطوّلًا لتظهر لك الأشياء نفسها.", "While he is on the screen, hold him for the same things."))
     }
     Card {
-        Text(when (val age = n.age) { 1 -> store.tr("يومه الأول معك", "His first day with you"); 2 -> store.tr("يومه التاني معك", "His second day with you"); else -> store.tr("معك من $age ${if (age <= 10) "أيام" else "يوم"}", "With you for $age days") } + if (n.old > 0.7f) store.tr(" · كبر بالعمر", " · grown old") else "",
+        Text(when (val age = n.age) { 1 -> store.tr("يومه الأول معك", "His first day with you"); 2 -> store.tr("يومه الثاني معك", "His second day with you"); else -> store.tr("معك منذ $age ${if (age <= 10) "أيام" else "يومًا"}", "With you for $age days") } + if (n.old > 0.7f) store.tr(" · كبر في العمر", " · grown old") else "",
             fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         listOf(store.tr("الشبع", "Fed") to n.food, store.tr("الطاقة", "Energy") to n.energy, store.tr("النظافة", "Clean") to n.clean, store.tr("الشعر", "Fur") to 1 - n.hair, store.tr("المزاج", "Mood") to n.joy).forEach { (name, much) ->
@@ -158,10 +159,10 @@ private fun CarePart(store: Store, yard: Yard, version: Int) {
         BasicTextField(name, { name = it.take(20); store.set("friend_name", name.trim()) }, Modifier.fillMaxWidth().clip(shape).background(g.text.copy(alpha = 0.08f)).border(1.dp, g.text.copy(alpha = 0.16f), shape).padding(14.dp),
             textStyle = TextStyle(color = g.text, fontSize = 17.sp), singleLine = true, cursorBrush = SolidColor(g.accentText), decorationBox = { inner -> Box { if (name.isEmpty()) Text(store.tr("مشمش", "Mishmish"), fontSize = 17.sp, color = g.soft); inner() } })
     }
-    Toggle(store.tr("بيكبر بالعمر", "He grows old"), store.tr("بعد أسبوعين بيصير بطيء وبيمشي بعكازة", "After two weeks he is slow and walks with a cane"), store.bool("friend_ages", true)) { store.set("friend_ages", it); Needs(store).keep() }
+    Toggle(store.tr("يكبر في العمر", "He grows old"), store.tr("بعد أسبوعين يصير بطيئًا ويمشي بعكاز", "After two weeks he is slow and walks with a cane"), store.bool("friend_ages", true)) { store.set("friend_ages", it); Needs(store).keep() }
     var sure by remember { mutableStateOf(false) }
-    Line(store.tr("ابدأ عمره من جديد", "Start his age over"), if (sure) store.tr("المس كمان مرة للتأكيد. شكله ولبسه بيضلوا.", "Touch again to confirm. His look and clothes stay.") else store.tr("بيرجع ليومه الأول", "Back to his first day"), { if (sure) Needs.anew(store); sure = !sure }) {
-        if (sure) Text(store.tr("متأكد؟", "Sure?"), color = g.accentText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    Line(store.tr("ابدأ عمره من جديد", "Start his age over"), if (sure) store.tr("المس مرة أخرى للتأكيد. شكله ولباسه يبقيان.", "Touch again to confirm. His look and clothes stay.") else store.tr("يعود إلى يومه الأول", "Back to his first day"), { if (sure) Needs.anew(store); sure = !sure }) {
+        if (sure) Text(store.tr("هل أنت متأكد؟", "Sure?"), color = g.accentText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -217,20 +218,20 @@ private fun BodyPart(store: Store, dress: JSONObject) {
     Card {
         shades(store.tr("الفرو", "Fur"), "fur.color", FURS)
         Gap()
-        shades(store.tr("اللون التاني", "Second colour"), "fur.second", listOf("#FFF8EE", "#F6E8D2", "#E9CDA8", "#F7C9C2"))
-        Soft(store.tr("للبطن وجوّا الأذنين وطرف الذيل", "For the belly, inside the ears and the tip of the tail"))
+        shades(store.tr("اللون الثاني", "Second colour"), "fur.second", listOf("#FFF8EE", "#F6E8D2", "#E9CDA8", "#F7C9C2"))
+        Soft(store.tr("للبطن وداخل الأذنين وطرف الذيل", "For the belly, inside the ears and the tip of the tail"))
         Gap()
-        Name(store.tr("بطن بلون تاني", "Belly in the second colour"))
-        Chips(listOf(true to store.tr("إي", "Yes"), false to store.tr("لا", "No")), { it == flag("fur.belly") }) { put("fur.belly", it) }
+        Name(store.tr("بطن بلون ثانٍ", "Belly in the second colour"))
+        Chips(listOf(true to store.tr("نعم", "Yes"), false to store.tr("لا", "No")), { it == flag("fur.belly") }) { put("fur.belly", it) }
         Gap()
         much(store.tr("طول الفرو", "Length of the fur"), "fur.length", 0..100)
     }
     Card {
         shades(store.tr("الوجه", "Face"), "skin", SKINS)
         Gap()
-        shades(store.tr("الإيدين", "Hands"), "hands", SKINS, text("skin"))
+        shades(store.tr("اليدان", "Hands"), "hands", SKINS, text("skin"))
         Gap()
-        shades(store.tr("الرجلين", "Feet"), "feet", SKINS, text("skin"))
+        shades(store.tr("القدمان", "Feet"), "feet", SKINS, text("skin"))
     }
     Card {
         kinds(store.tr("الشعر", "Hair"), "hair.style", listOf("curl" to store.tr("لفّة", "A curl"), "wave" to store.tr("موجة", "A wave"), "fringe" to store.tr("غرّة", "A fringe"), "tuft" to store.tr("خصلة واقفة", "A tuft"), "leaf" to store.tr("ورقة شجر", "A leaf"), "none" to none))
@@ -240,7 +241,7 @@ private fun BodyPart(store: Store, dress: JSONObject) {
         }
     }
     Card {
-        kinds(store.tr("العيون", "Eyes"), "eyes.shape", listOf("bead" to store.tr("مدوّرة", "Round"), "oval" to store.tr("بيضوية", "Oval"), "bright" to store.tr("ملوّنة", "Coloured")))
+        kinds(store.tr("العيون", "Eyes"), "eyes.shape", listOf("bead" to store.tr("مستديرة", "Round"), "oval" to store.tr("بيضوية", "Oval"), "bright" to store.tr("ملوّنة", "Coloured")))
         Gap(); shades(store.tr("لون العيون", "Colour of the eyes"), "eyes.color", listOf("#6B4030", "#2E2522", "#4C86B8", "#6E9A4A", "#8A5FB0"))
         Gap(); much(size, "eyes.size", 60..150)
     }
@@ -252,7 +253,7 @@ private fun BodyPart(store: Store, dress: JSONObject) {
         if (flag("cheeks.on")) { Gap(); shades(store.tr("لون الخدود", "Their colour"), "cheeks.color", listOf("#F58F7C", "#F2A7B8")); Gap(); much(store.tr("قوة الحمرة", "Blush"), "cheeks.strength", 0..100) }
     }
     Card {
-        kinds(store.tr("الأذنين", "Ears"), "ears.shape", listOf("none" to store.tr("مخفيين", "Hidden"), "round" to store.tr("مدوّرين", "Round"), "pointed" to store.tr("مروّسين", "Pointed"), "long" to store.tr("طوال", "Long"), "floppy" to store.tr("نازلين", "Floppy")))
+        kinds(store.tr("الأذنان", "Ears"), "ears.shape", listOf("none" to store.tr("مخفيتان", "Hidden"), "round" to store.tr("مستديرتان", "Round"), "pointed" to store.tr("مدبّبتان", "Pointed"), "long" to store.tr("طويلتان", "Long"), "floppy" to store.tr("متدلّيتان", "Floppy")))
         if (text("ears.shape") != "none") { Gap(); much(size, "ears.size", 50..160) }
         Gap()
         kinds(store.tr("الذيل", "Tail"), "tail", listOf("none" to none, "puff" to store.tr("كتلة فرو", "A puff"), "bushy" to store.tr("كثيف", "Bushy")))
@@ -288,7 +289,7 @@ private fun Shades(store: Store, title: String, value: String, some: List<String
             Box(Modifier.size(44.dp).clip(CircleShape).background(shade(c)).border(if (on) 3.dp else 1.dp, g.text.copy(alpha = if (on) 1f else 0.3f), CircleShape).clickable { onPick(c) }.semantics { contentDescription = c })
         }
         val own = value.isNotEmpty() && some.none { it.equals(value, true) }
-        val any = store.tr("أي لون تاني", "Any other colour")
+        val any = store.tr("أي لون آخر", "Any other colour")
         Box(Modifier.size(44.dp).clip(CircleShape).background(Brush.sweepGradient(List(7) { Color.hsv(it * 60f % 360, 0.75f, 0.95f) })).border(if (own) 3.dp else 1.dp, g.text.copy(alpha = if (own) 1f else 0.3f), CircleShape)
             .clickable { opens = true }.semantics { contentDescription = any }, Alignment.Center) { if (own) Box(Modifier.size(24.dp).clip(CircleShape).background(shade(value)).border(1.dp, Color.White, CircleShape)) }
     }
@@ -309,7 +310,7 @@ private fun AnyColor(store: Store, title: String, value: String, onPick: (String
         Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(16.dp)).background(now))
         Spacer(Modifier.height(12.dp))
         Text(store.tr("اللون", "Hue"), fontSize = 16.sp); Slider(hue, { hue = it }, valueRange = 0f..359f, onValueChangeFinished = { pick() })
-        Text(store.tr("قوته", "Strength"), fontSize = 16.sp); Slider(full, { full = it }, onValueChangeFinished = { pick() })
+        Text(store.tr("شدّته", "Strength"), fontSize = 16.sp); Slider(full, { full = it }, onValueChangeFinished = { pick() })
         Text(store.tr("الإضاءة", "Brightness"), fontSize = 16.sp); Slider(light, { light = it }, onValueChangeFinished = { pick() })
     }
 }
@@ -332,7 +333,7 @@ private fun ClothesPart(store: Store, dress: JSONObject, yard: Yard) {
     Pictures(store.tr("أطقم جاهزة", "Ready-made outfits"), shown.map { it.key to store.tr(it.ar, it.en) }, outfit, 4, WIDE, HIGH, { key -> put(whole(Closet.outfits.first { it.key == key })) }) { key ->
         Portrait(remember(key, body) { JSONObject(body).put("clothes", Closet.outfits.first { it.key == key }.clothes) })
     }
-    if (!all) Line(store.tr("كل الأطقم", "All outfits"), store.tr("${Closet.outfits.size} طقم", "${Closet.outfits.size} of them"), { all = true }) { Text(store.tr("اعرضهم", "Show"), color = LocalGlass.current.accentText, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+    if (!all) Line(store.tr("كل الأطقم", "All outfits"), store.tr("${Closet.outfits.size} طقم", "${Closet.outfits.size} of them"), { all = true }) { Text(store.tr("اعرضها", "Show"), color = LocalGlass.current.accentText, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
 
     Heading(store.tr("قطعة قطعة", "Piece by piece"))
     var open by rememberSaveable { mutableStateOf("hat") }
@@ -340,10 +341,10 @@ private fun ClothesPart(store: Store, dress: JSONObject, yard: Yard) {
     Chips(shelves.filter { it.key != "chute" }.map { it.key to store.tr(it.ar, it.en) + if (clothes.getJSONObject(it.key).get("kind") == "none") "" else " •" }, { it == open }) { open = it }
     key(open) { ShelfPart(store, clothes, body, shelves.first { it.key == open }) { put(it) } }
 
-    Heading(store.tr("لما يوقع من فوق", "When he falls from high up"))
+    Heading(store.tr("عندما يقع من الأعلى", "When he falls from high up"))
     ShelfPart(store, clothes, body, shelves.first { it.key == "chute" }) { put(it) }
-    Line(store.tr("جرّبها هلق", "Try it now"), store.tr("بينزل قدامك فوق", "He comes down in the picture above"), { yard.ask("fly") }) { Text("🪂", fontSize = 22.sp) }
-    Soft(store.tr("المظلة بتشتغل لما تختار «بينزل لتحت» من السلوك.", "He uses it when “comes down” is chosen under Behaviour."))
+    Line(store.tr("جرّبها الآن", "Try it now"), store.tr("ينزل أمامك في الأعلى", "He comes down in the picture above"), { yard.ask("fly") }) { Text("🪂", fontSize = 22.sp) }
+    Soft(store.tr("تعمل المظلة عندما تختار «ينزل إلى الأسفل» من السلوك.", "He uses it when “comes down” is chosen under Behaviour."))
 }
 
 @Composable
@@ -360,7 +361,7 @@ private fun ShelfPart(store: Store, clothes: JSONObject, body: String, shelf: Sh
     Card {
         fun dye(part: String, value: String) = put(JSONObject(clothes.toString()).also { it.getJSONObject(shelf.key).put(part, value) })
         Shades(store, store.tr("اللون: ${model.ar}", "Colour: ${model.en}"), now.getString("color"), DYES, model.color) { dye("color", it) }
-        if (model.second.isNotEmpty()) { Gap(); Shades(store, store.tr("اللون التاني", "Second colour"), now.getString("second"), DYES, model.second) { dye("second", it) } }
+        if (model.second.isNotEmpty()) { Gap(); Shades(store, store.tr("اللون الثاني", "Second colour"), now.getString("second"), DYES, model.second) { dye("second", it) } }
     }
 }
 
@@ -370,49 +371,49 @@ private val DYES = listOf("#D9534F", "#E9C46A", "#6FA8A0", "#5B8DB8", "#8A5FB0",
 
 @Composable
 private fun WaysPart(store: Store) {
-    Choice(store.tr("الحجم", "Size"), listOf(4 to store.tr("صغير كتير", "Tiny"), 0 to store.tr("صغير", "Small"), 1 to store.tr("وسط", "Medium"), 2 to store.tr("كبير", "Large"), 3 to store.tr("كبير كتير", "Very large")), store.int("friend_size", 1)) { store.set("friend_size", it) }
+    Choice(store.tr("الحجم", "Size"), listOf(4 to store.tr("صغير جدًا", "Tiny"), 0 to store.tr("صغير", "Small"), 1 to store.tr("وسط", "Medium"), 2 to store.tr("كبير", "Large"), 3 to store.tr("كبير جدًا", "Very large")), store.int("friend_size", 1)) { store.set("friend_size", it) }
     Card {
-        Name(store.tr("لما تحمله وتتركه", "When you carry him somewhere"))
+        Name(store.tr("عندما تحمله وتتركه", "When you carry him somewhere"))
         val stays = store.int("friend_stays", FriendService.NEARBY)
-        Chips(listOf(FriendService.NEARBY to store.tr("بيضل بمكانه", "He stays about there"), FriendService.LEVEL to store.tr("بيتمشى على نفس الارتفاع", "He walks along that height"), FriendService.FALLS to store.tr("بينزل لتحت", "He comes down")), { it == stays }) { store.set("friend_stays", it) }
+        Chips(listOf(FriendService.NEARBY to store.tr("يبقى في مكانه", "He stays about there"), FriendService.LEVEL to store.tr("يتمشّى على الارتفاع نفسه", "He walks along that height"), FriendService.FALLS to store.tr("ينزل إلى الأسفل", "He comes down")), { it == stays }) { store.set("friend_stays", it) }
         Spacer(Modifier.height(10.dp))
-        Soft(store.tr("اسحبه بإصبعك لوين ما بدك على الشاشة. وإذا سحبته لبرا الشاشة بيروح نص ساعة.", "Drag him wherever you like on the screen. Over the edge, he is gone for half an hour."))
+        Soft(store.tr("اسحبه بإصبعك إلى أي مكان على الشاشة. وإذا سحبته خارج الشاشة يذهب نصف ساعة.", "Drag him wherever you like on the screen. Over the edge, he is gone for half an hour."))
     }
-    Choice(store.tr("نشاطه", "How lively"), listOf(0 to store.tr("هادي", "Calm"), 1 to store.tr("عادي", "Usual"), 2 to store.tr("نشيط", "Lively")), store.int("friend_lively", 1)) { store.set("friend_lively", it) }
-    Choice(store.tr("قديش بيطلع", "How often he comes"), listOf(0 to store.tr("دايمًا معي", "Always there"), 1 to store.tr("كل شوي", "Now and then"), 2 to store.tr("نادرًا", "Rarely")), store.int("friend_often", 1)) { store.set("friend_often", it) }
+    Choice(store.tr("نشاطه", "How lively"), listOf(0 to store.tr("هادئ", "Calm"), 1 to store.tr("عادي", "Usual"), 2 to store.tr("نشيط", "Lively")), store.int("friend_lively", 1)) { store.set("friend_lively", it) }
+    Choice(store.tr("كم مرة يظهر", "How often he comes"), listOf(0 to store.tr("دائمًا معي", "Always there"), 1 to store.tr("من وقت لآخر", "Now and then"), 2 to store.tr("نادرًا", "Rarely")), store.int("friend_often", 1)) { store.set("friend_often", it) }
     Card {
-        Name(store.tr("شو مسموح يعمل", "What he may do"))
+        Name(store.tr("ما المسموح له", "What he may do"))
         Chips(FRIEND_DOES.map { it.first to store.tr(it.second, it.third) }, { store.bool("friend_does_$it", true) }) { store.set("friend_does_$it", !store.bool("friend_does_$it", true)) }
     }
-    Toggle(store.tr("اللمس بيمرّ من تحته", "Touches pass through him"), store.tr("بيصير شفاف شوي، وما بيعود يحسّ بلمستك", "He turns a little see-through and no longer feels your touch"), store.bool("friend_through", false)) { store.set("friend_through", it) }
-    Card { Soft(store.tr("مشان البطارية: بيوقف لما الشاشة تنطفي، وبيختفي بملء الشاشة وبالألعاب ولما تكتب، وبيروح لحاله إذا البطارية نزلت عن 20%. ومع توفير الطاقة بيضل، بس بيهدى. و«هادي» أخفّ شي.",
+    Toggle(store.tr("اللمس يمرّ من تحته", "Touches pass through him"), store.tr("يصير شفافًا قليلًا، ولا يحسّ بلمستك", "He turns a little see-through and no longer feels your touch"), store.bool("friend_through", false)) { store.set("friend_through", it) }
+    Card { Soft(store.tr("للحفاظ على البطارية: يتوقف عند إطفاء الشاشة، ويختفي في ملء الشاشة والألعاب وأثناء الكتابة، ويذهب وحده إذا نزلت البطارية عن 20%. ومع توفير الطاقة يبقى، لكنه يهدأ. و«هادئ» هو الأخفّ.",
         "To save the battery he stops when the screen is off, hides in full screen, in games and while you type, and leaves by himself below 20%. While your phone saves power he stays, only calmer. “Calm” uses the least.")) }
 }
 
 @Composable
 private fun NotesPart(store: Store, yard: Yard) {
     val notes = store.bool("friend_note", true)
-    Toggle(store.tr("الورقة الصفرا", "Yellow notes"), store.tr("بيكتب مقولة وبيثبّتها بدبوس أحمر", "He writes a saying and pins it to the screen"), notes) { store.set("friend_note", it) }
+    Toggle(store.tr("الورقة الصفراء", "Yellow notes"), store.tr("يكتب مقولة ويثبّتها بدبوس أحمر", "He writes a saying and pins it to the screen"), notes) { store.set("friend_note", it) }
     if (notes) Card {
-        val chip = store.tr("جرّبها هلق", "Try one now")
+        val chip = store.tr("جرّبها الآن", "Try one now")
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(store.tr("كل قديش", "How often"), Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(store.tr("كل كم", "How often"), Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Chip(chip, true) { yard.write() }
         }
         Spacer(Modifier.height(10.dp))
-        Chips(listOf(30 to store.tr("نص ساعة", "30 minutes"), 60 to store.tr("ساعة", "1 hour"), 180 to store.tr("3 ساعات", "3 hours"), 360 to store.tr("6 ساعات", "6 hours")), { it == store.int("friend_note_every", 60) }) { store.set("friend_note_every", it) }
+        Chips(listOf(30 to store.tr("نصف ساعة", "30 minutes"), 60 to store.tr("ساعة", "1 hour"), 180 to store.tr("3 ساعات", "3 hours"), 360 to store.tr("6 ساعات", "6 hours")), { it == store.int("friend_note_every", 60) }) { store.set("friend_note_every", it) }
         Gap()
-        Name(store.tr("قديش بتضل معلّقة", "How long it stays"))
-        Chips(listOf(1 to store.tr("دقيقة", "1 minute"), 5 to store.tr("5 دقايق", "5 minutes"), 0 to store.tr("لحد ما شيلها", "Until I take it down")), { it == store.int("friend_note_stays", 5) }) { store.set("friend_note_stays", it) }
+        Name(store.tr("كم تبقى معلّقة", "How long it stays"))
+        Chips(listOf(1 to store.tr("دقيقة", "1 minute"), 5 to store.tr("5 دقائق", "5 minutes"), 0 to store.tr("حتى أزيلها", "Until I take it down")), { it == store.int("friend_note_stays", 5) }) { store.set("friend_note_stays", it) }
         Gap()
-        Name(store.tr("شو بيكتب", "What he writes"))
+        Name(store.tr("ماذا يكتب", "What he writes"))
         val kinds = store.string("friend_kinds", FRIEND_KINDS).split(',').toSet()
         Chips(KINDS.map { it.first to store.tr(it.second, it.third) }, { it in kinds }) {
             val next = if (it in kinds) kinds - it else kinds + it
             if (next.isNotEmpty()) store.set("friend_kinds", next.joinToString(","))
         }
         Spacer(Modifier.height(10.dp))
-        Soft(store.tr("المس الورقة بتروح، واسحبها لوين ما بدك.", "Touch the note and it goes; drag it wherever you like."))
+        Soft(store.tr("المس الورقة لتذهب، أو اسحبها إلى أي مكان.", "Touch the note and it goes; drag it wherever you like."))
     }
 }
 
@@ -427,7 +428,7 @@ private fun Preview(store: Store, yard: Yard, version: Int) {
     LaunchedEffect(told, unit) { if (yard.shot != null) delay(150); yard.dress(told, unit) }
     LifecycleResumeEffect(yard) { yard.live(true); FriendService.visited = true; onPauseOrDispose { yard.live(false); FriendService.visited = false } }
     DisposableEffect(yard) { onDispose { yard.end() } }
-    val label = store.tr("مشمش بيمشي", "Mishmish walking about")
+    val label = store.tr("مشمش يمشي", "Mishmish walking about")
     Box(Modifier.fillMaxWidth().height(190.dp).clip(shape).border(1.dp, Color.White.copy(alpha = 0.25f), shape).semantics { contentDescription = label }) {
         SkyScene(SUNSET, Light(false, 0.3f), moonDay(store), Color(0xFF0B0D14), Modifier.fillMaxSize(), 0.62f, 0.7f)
         AndroidView({ YardView(it, yard) }, Modifier.fillMaxSize())

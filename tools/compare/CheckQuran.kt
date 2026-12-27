@@ -1,6 +1,6 @@
-// Checks the qibla against api.aladhan.com and the khatma plan against the real text.
+// Checks the qibla against api.aladhan.com and the pages of the mushaf that the khatma counts by.
 import com.flix.deskmobile.qibla.Qibla
-import com.flix.deskmobile.quran.Khatma
+import com.flix.deskmobile.quran.Mushaf
 import java.io.File
 import java.net.URI
 
@@ -11,15 +11,13 @@ fun main(args: Array<String>) {
         println("qibla %.4f,%.4f ours=%.2f aladhan=%.2f".format(lat, lng, Qibla.bearing(lat, lng), theirs))
         Thread.sleep(400)
     }
-    val lengths = File(args[0]).readLines().map { it.length }.toIntArray()
-    println("verses=${lengths.size}")
-    for (days in listOf(7, 29, 30, 60, 365, 6236, 9000)) {
-        for (from in listOf(0, 3000, 6235)) {
-            val p = Khatma.plan(lengths, days, from)
-            check(p.first().first == from && p.last().last == lengths.lastIndex) { "ends $days $from" }
-            check(p.all { it.first <= it.last } && p.zipWithNext().all { (a, b) -> b.first == a.last + 1 }) { "gaps $days $from" }
-        }
-    }
-    val month = Khatma.plan(lengths, 30).map { d -> (d.first..d.last).sumOf { lengths[it] } }
-    println("khatma ok; 30 days: smallest=${month.min()} largest=${month.max()} letters")
+    // args: quran.txt and pages.txt
+    val verses = File(args[0]).readLines().size
+    val starts = File(args[1]).readLines().filter { it.isNotBlank() && it[0] != '#' }.map { it.trim().toInt() }.toIntArray()
+    check(verses == Mushaf.WHOLE && starts.size == Mushaf.PAGES && starts[0] == 0 && starts.asList().zipWithNext().all { (a, b) -> a < b } && starts.last() < verses)
+    // Every verse is on the page whose first verse is the last one not after it.
+    for (v in 0 until verses) check(Mushaf.page(starts, v) == starts.count { it <= v }) { "verse $v" }
+    check(Mushaf.page(starts, verses) == Mushaf.PAGES + 1)
+    for (days in 1..700) Mushaf.rate(Mushaf.PAGES, days).let { r -> check(r * days >= Mushaf.PAGES && (r == 1 || (r - 1) * days < Mushaf.PAGES)) { "$days days" } }
+    println("pages and khatma ok")
 }

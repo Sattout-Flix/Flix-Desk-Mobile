@@ -27,7 +27,7 @@ object Sayings {
             .ifEmpty { all(s.context).filter { it.arabic != s.english } }
     }
 
-    fun current(s: Store): Saying = all(s.context).getOrNull(s.int("saying", -1))
+    fun current(s: Store): Saying = all(s.context).getOrNull(s.int(if (s.foreign) "saying_other" else "saying", -1))
         ?.takeIf { it in pool(s) } ?: next(s)
 
     /** A random one that has not been shown lately: at least two thirds go by before a repeat. */
@@ -36,7 +36,9 @@ object Sayings {
         val seen = s.string("seen", "").split(',').mapNotNull { it.toIntOrNull() }
         val recent = seen.takeLast(pool.size * 2 / 3).toSet()
         val pick = pool.filter { it.id !in recent }.ifEmpty { pool }.random()
-        s.set("saying", pick.id)
+        s.set(if (s.foreign) "saying_other" else "saying", pick.id)
+        // The widget with a language of its own gets a new one along with the app.
+        if (!s.foreign) s.prefs.edit().remove("saying_other").apply()
         s.set("seen", (seen + pick.id).takeLast(200).joinToString(","))
         return pick
     }
@@ -82,6 +84,12 @@ object Quran {
             Surah(f[0].toInt(), f[1], f[2], f[3].toInt(), f[4] == "meccan", start).also { s -> start += s.count }
         }
     }.also { surahs = it }
+
+    private var pages: IntArray? = null
+    /** The first verse of each of the 604 pages of the Medina mushaf. */
+    fun pages(c: Context): IntArray = pages ?: c.asset("pages.txt").filter { it.isNotBlank() && it[0] != '#' }.map { it.trim().toInt() }.toIntArray().also { check(it.size == 604 && it[0] == 0); pages = it }
+    /** 1 to 604. */
+    fun page(c: Context, verse: Int) = com.flix.deskmobile.quran.Khatma.page(pages(c), verse.coerceIn(0, 6235))
 
     /** The first verse of each of the thirty parts. */
     val JUZ = intArrayOf(0, 148, 259, 385, 516, 640, 750, 899, 1041, 1200, 1327, 1478, 1648, 1802, 2029, 2214, 2483, 2673, 2875,

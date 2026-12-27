@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         Alerts.schedule(this)
+        com.flix.deskmobile.prayer.Travel.look(this, true)
         Updates.glance(Store(this))
     }
 
@@ -44,6 +45,8 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // Whatever was changed in here takes effect now.
         Alerts.schedule(this)
+        val app = applicationContext
+        kotlin.concurrent.thread { runCatching { com.flix.deskmobile.widgets.Widgets.previews(app) } }
     }
 }
 

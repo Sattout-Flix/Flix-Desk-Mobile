@@ -40,6 +40,7 @@ import android.service.notification.StatusBarNotification
 import android.util.Log
 import com.flix.deskmobile.MainActivity
 import com.flix.deskmobile.Store
+import com.flix.deskmobile.alerts.AdhanService
 import com.flix.deskmobile.alerts.Alerts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -159,6 +160,9 @@ class NotchFeeds(context: Context, private val scope: CoroutineScope) : NotchAct
             key == NotchTimer.KEY -> timer.hear { timer.show() }
             key == NotchTimer.LIVE -> work { NotchTimer.notice(c) }
             key != null && key.startsWith("notch_dhikr") -> dhikr.hear { dhikr.again() }
+            key != null && key.startsWith("notch_prayer") -> prayer.hear { prayer.show() }
+            // Looks only; the drawing hears of those by itself.
+            key == "notch_dx" || key == "notch_dy" || key == "notch_wide" || key == "notch_tall" -> Unit
             key == null || key.startsWith("notch_") -> work { refresh() }
             key == "weather_on" || key == "city" -> { sky.hear { sky.look() }; prayer.hear { prayer.show() } }
             key.startsWith("weather") -> Unit
@@ -415,28 +419,34 @@ class NotchFeeds(context: Context, private val scope: CoroutineScope) : NotchAct
 
     private inner class PrayerFeed : Feed(NotchPage.PRAYER) {
         private var job: Job? = null
+        private var adhan: Job? = null
+        /** What is waited for, to be greeted when it comes. */
+        private var due: NextPrayer? = null
         private val clock = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) = hear { show() }
         }
 
         override fun open() {
             c.registerReceiver(clock, IntentFilter(Intent.ACTION_TIME_CHANGED).apply { addAction(Intent.ACTION_TIMEZONE_CHANGED) })
+            adhan = scope.launch { androidx.compose.runtime.snapshotFlow { AdhanService.playing.value }.collect { p -> _state.update { it.copy(adhan = p) } } }
             show()
         }
 
-        override fun close() { job?.cancel(); c.unregisterReceiver(clock) }
-        override fun without(s: NotchState) = s.copy(prayer = null)
+        override fun close() { job?.cancel(); adhan?.cancel(); due = null; c.unregisterReceiver(clock) }
+        override fun without(s: NotchState) = s.copy(prayer = null, adhan = null)
 
         /** Sleeps until the reminder or the prayer itself, whichever comes first, and looks again. */
         fun show() {
             job?.cancel()
             val next = store.next().let { NextPrayer(it.first, it.second) }
+            due?.let { d -> if (d.at != next.at && System.currentTimeMillis() - d.at.toInstant().toEpochMilli() in 0..60_000 && store.bool("notch_adhan", true) && notchPrayer(store, d.prayer)) tell(NotchEvent.PrayerNow(d.prayer, d.at)) }
+            due = next
             _state.update { it.copy(prayer = next) }
             val at = next.at.toInstant().toEpochMilli()
             val left = at - System.currentTimeMillis()
-            // The same switch as for the reminder that comes as a notification.
-            val ahead = if (store.bool("before_on", true)) store.before * 60_000L else 0
-            if (left in 1..ahead && announced != at) {
+            // Without a choice of its own the same as for the reminder that comes as a notification.
+            val ahead = store.int("notch_prayer_ahead", -1).let { if (it >= 0) it * 60_000L else if (store.bool("before_on", true)) store.before * 60_000L else 0 }
+            if (left in 1..ahead && announced != at && notchPrayer(store, next.prayer)) {
                 announced = at
                 tell(NotchEvent.PrayerSoon(next, ((left + 59_999) / 60_000).toInt()))
             }
@@ -611,6 +621,8 @@ class NotchFeeds(context: Context, private val scope: CoroutineScope) : NotchAct
 
     override fun dismissNote(key: String) = work { NotchListener.live?.cancelNotification(key); notes.removed(key) }
 
+    override fun stopAdhan() { c.startService(Intent(c, AdhanService::class.java).setAction("stop")) }
+
     override fun openApp(page: String) = work {
         c.startActivity(Intent(c, MainActivity::class.java).putExtra("page", page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
     }
@@ -765,9 +777,9 @@ internal object NotchTimer {
             .setCategory(Notification.CATEGORY_STOPWATCH).setVisibility(Notification.VISIBILITY_PUBLIC)
         if (left == null) {
             b.setWhen(System.currentTimeMillis() + t.endsAt - SystemClock.elapsedRealtime()).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
-            b.addAction(action("وقف مؤقت", "Pause", PAUSE))
+            b.addAction(action("إيقاف مؤقت", "Pause", PAUSE))
         } else {
-            b.setShowWhen(false).addAction(action("كمّل", "Resume", RESUME))
+            b.setShowWhen(false).addAction(action("متابعة", "Resume", RESUME))
             // Without a running clock the chip needs something short to say.
             if (Build.VERSION.SDK_INT >= 36) b.setShortCriticalText(clock(left))
         }

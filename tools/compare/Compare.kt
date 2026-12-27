@@ -33,7 +33,7 @@ fun main() {
             val day = d.format(DateTimeFormatter.ofPattern("dd-MM-yyyy"))
             val url = "https://api.aladhan.com/v1/timings/$day?latitude=${c.lat}&longitude=${c.lng}&method=${c.id}&school=${c.school.factor - 1}&iso8601=true&timezonestring=${c.zone}"
             val json = URI(url).toURL().readText()
-            val ours = PrayerTimes.of(d, c.lat, c.lng, ZoneId.of(c.zone), c.method, c.school)
+            val ours = PrayerTimes.of(d, c.lat, c.lng, ZoneId.of(c.zone), c.method.rule, c.school)
             names.forEachIndexed { i, n ->
                 val theirs = OffsetDateTime.parse(Regex("\"$n\":\"([^\" ]+)").find(json)!!.groupValues[1]).toInstant()
                 val diff = (ours[i].toEpochSecond() - theirs.epochSecond) / 60

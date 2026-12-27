@@ -33,7 +33,7 @@ import java.time.temporal.ChronoField
 import kotlin.random.Random
 
 /** The eyes of the Windows program's Notchi, kept as "notch_eyes". The camera is its nose, and for the last one its eye. */
-val NOTCH_EYES = listOf("نوتشي" to "Notchi", "نقاط" to "Dots", "مدوّرة" to "Round", "لامعة" to "Shiny", "سعيدة" to "Happy", "قطة" to "Cat", "روبوت" to "Robot", "عين وحدة" to "One eye")
+val NOTCH_EYES = listOf("نوتشي" to "Notchi", "نقاط" to "Dots", "مستديرة" to "Round", "لامعة" to "Shiny", "سعيدة" to "Happy", "قطة" to "Cat", "روبوت" to "Robot", "عين واحدة" to "One eye")
 const val ONE_EYE = 7
 
 /** How far it reaches past the camera on each side with its eyes open. */
@@ -134,7 +134,7 @@ private fun Tiny(text: String, colour: Color = LocalGlass.current.text) = Text(t
 // ---------- The light on its edge ----------
 
 /** Kept as "notch_edge". */
-val NOTCH_EDGES = listOf("بيدور" to "Runs round", "ضوين" to "Two lights", "بينبض" to "Pulse", "بيومض" to "Flash")
+val NOTCH_EDGES = listOf("يدور" to "Runs round", "ضوءان" to "Two lights", "ينبض" to "Pulse", "يومض" to "Flash")
 
 /** How long one round takes: calm, usual, fast. */
 fun edgeTime(store: Store) = when (store.int("notch_edge_speed", 2)) { 1 -> 2500; 3 -> 950; else -> 1500 }

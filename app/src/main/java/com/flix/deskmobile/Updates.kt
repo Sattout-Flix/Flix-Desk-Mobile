@@ -112,7 +112,7 @@ object Updates {
         val new = read(text) ?: throw IOException("not a release")
         val tell = newer(new.version, mine) && s.string("update_told", "") != new.version
         s.prefs.edit().putString("update", text).putLong("update_at", System.currentTimeMillis()).apply { if (tell) putString("update_told", new.version) }.commit()
-        if (tell && !quiet) say(s, s.tr("في تحديث جديد: \u200e${new.version}\u200e", "Update available: ${new.version}"), new, s.tr("المس لتشوف الجديد وتحدّث", "Tap to see what is new"))
+        if (tell && !quiet) say(s, s.tr("يوجد تحديث جديد: \u200e${new.version}\u200e", "Update available: ${new.version}"), new, s.tr("المس لترى الجديد وتحدّث التطبيق", "Tap to see what is new"))
         true
     } catch (e: Exception) {
         Log.i("FlixUpdate", "no answer: $e")
@@ -248,7 +248,7 @@ object Updates {
         if (from.isEmpty()) return
         s.prefs.edit().remove("update_from").apply { if (newer(mine, from)) putString("update_new", mine) }.commit()
         val r = last(s)?.takeIf { it.version == mine } ?: return
-        if (newer(mine, from)) say(s, s.tr("تم التحديث إلى \u200e$mine\u200e", "Updated to $mine"), r, s.tr("إعداداتك متل ما كانت", "Your settings are as they were"))
+        if (newer(mine, from)) say(s, s.tr("تم التحديث إلى \u200e$mine\u200e", "Updated to $mine"), r, s.tr("إعداداتك كما كانت", "Your settings are as they were"))
     }
 }
 

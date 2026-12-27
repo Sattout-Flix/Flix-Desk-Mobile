@@ -45,7 +45,7 @@ class NotchTile : TileService() {
         qsTile?.apply {
             state = if (s.bool("notch_on", false) && NotchService.allowed(this@NotchTile)) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
             label = s.tr("تشغيل نوتشي", "Notchi")
-            subtitle = if (state == Tile.STATE_ACTIVE) s.tr("شغّال", "On") else s.tr("مطفي", "Off")
+            subtitle = if (state == Tile.STATE_ACTIVE) s.tr("يعمل", "On") else s.tr("متوقف", "Off")
             updateTile()
         }
     }

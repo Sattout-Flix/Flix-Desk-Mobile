@@ -140,11 +140,11 @@ fun WeatherPage(store: Store, onOpen: (String) -> Unit) {
     val g = LocalGlass.current
     val asking by Forecast.asking.collectAsState()
     LaunchedEffect(Unit) { Forecast.look(store) }
-    if (!store.chosen) return Quiet("sky", store.tr("اختار مدينتك أول", "Choose your city first"), store.tr("وبيطلع هون الطقس فيها.", "Then its weather shows up here."), store.tr("اختار المدينة", "Choose a city")) { onOpen("settings") }
-    if (!Forecast.on(store)) return Quiet("sky", store.tr("الطقس بدو إنترنت", "The weather needs the internet"),
-        store.tr("بيجي من Open-Meteo، وبينبعت لهم مكان ${Forecast.city(store).ar} بالتقريب، مو موقعك.", "It comes from Open-Meteo. They are told roughly where ${Forecast.city(store).en} is, not where you are."), store.tr("شغّل الطقس", "Turn it on")) { Forecast.turn(store, true) }
-    val w = Forecast.now(store) ?: return if (asking) Quiet("sky", store.tr("لحظة…", "One moment…"), store.tr("عم جيب الطقس", "Fetching the weather"))
-        else Quiet("sky", store.tr("ما قدرت جيب الطقس", "Couldn’t get the weather"), store.tr("شوف الإنترنت. وبجرّب لحالي كمان شوي.", "Check the internet. It tries again by itself."), store.tr("جرّب هلق", "Try now")) { Forecast.look(store, true) }
+    if (!store.chosen) return Quiet("sky", store.tr("اختر مدينتك أولًا", "Choose your city first"), store.tr("ليظهر الطقس فيها هنا.", "Then its weather shows up here."), store.tr("اختر المدينة", "Choose a city")) { onOpen("settings") }
+    if (!Forecast.on(store)) return Quiet("sky", store.tr("الطقس يحتاج إلى الإنترنت", "The weather needs the internet"),
+        store.tr("يأتي من Open-Meteo، ويُرسل إليهم مكان ${Forecast.city(store).ar} بالتقريب، لا موقعك.", "It comes from Open-Meteo. They are told roughly where ${Forecast.city(store).en} is, not where you are."), store.tr("شغّل الطقس", "Turn it on")) { Forecast.turn(store, true) }
+    val w = Forecast.now(store) ?: return if (asking) Quiet("sky", store.tr("لحظة…", "One moment…"), store.tr("أحضر الطقس الآن", "Fetching the weather"))
+        else Quiet("sky", store.tr("لم أستطع إحضار الطقس", "Couldn’t get the weather"), store.tr("تحقق من الإنترنت. وسأحاول وحدي بعد قليل.", "Check the internet. It tries again by itself."), store.tr("جرّب الآن", "Try now")) { Forecast.look(store, true) }
 
     val here = LocalDateTime.now(w.zone)
     val city = Forecast.city(store).let { store.tr(it.ar, it.en) }
@@ -184,7 +184,7 @@ fun WeatherPage(store: Store, onOpen: (String) -> Unit) {
             }
         }
         val old = ((System.currentTimeMillis() - w.at) / 60_000).coerceAtLeast(0)
-        val since = when { old < 2 -> store.tr("هلق", "just now"); old < 90 -> store.tr("قبل ${minutesText(store, old)}", "${minutesText(store, old)} ago"); else -> store.tr("قبل ${(old + 30) / 60} ساعات", "${(old + 30) / 60} hours ago") }
+        val since = when { old < 2 -> store.tr("الآن", "just now"); old < 90 -> store.tr("قبل ${minutesText(store, old)}", "${minutesText(store, old)} ago"); else -> store.tr("قبل ${(old + 30) / 60} ساعات", "${(old + 30) / 60} hours ago") }
         Box(Modifier.fillMaxWidth(), Alignment.Center) { Cell(store.tr("من Open-Meteo، $since", "By Open-Meteo, $since"), 13.dp, g.soft) }
     }
 }
@@ -194,10 +194,10 @@ fun WeatherPage(store: Store, onOpen: (String) -> Unit) {
 fun WeatherPart(store: Store, onCity: () -> Unit) {
     val on = Forecast.on(store)
     val city = Forecast.city(store).let { store.tr(it.ar, it.en) }
-    Toggle(store.tr("الطقس بنوتشي", "Weather in Notchi"), store.tr("هاد الشي الوحيد بالتطبيق اللي بيستعمل الإنترنت", "The only thing in the app that uses the internet"), on) { Forecast.turn(store, it) }
-    if (on && !NotchPage.WEATHER.on(store)) Card { Soft(store.tr("صفحة الطقس مطفية من قسم «الصفحات».", "The weather page is off under “Pages”.")) }
-    Line(store.tr("المدينة", "City"), if (store.chosen) city else store.tr("لسا ما اخترتها", "Not chosen yet"), onCity) { Text(store.tr("غيّرها", "Change"), color = LocalGlass.current.accentText, fontWeight = FontWeight.Bold) }
+    Toggle(store.tr("الطقس في نوتشي", "Weather in Notchi"), store.tr("لا يعمل إلا بالإنترنت", "The only thing in the app that uses the internet"), on) { Forecast.turn(store, it) }
+    if (on && !NotchPage.WEATHER.on(store)) Card { Soft(store.tr("صفحة الطقس متوقفة من قسم «الصفحات».", "The weather page is off under “Pages”.")) }
+    Line(store.tr("المدينة", "City"), if (store.chosen) city else store.tr("لم تخترها بعد", "Not chosen yet"), onCity) { Text(store.tr("غيّرها", "Change"), color = LocalGlass.current.accentText, fontWeight = FontWeight.Bold) }
     Choice(store.tr("الحرارة", "Temperature"), listOf(false to store.tr("مئوية", "Celsius"), true to store.tr("فهرنهايت", "Fahrenheit")), store.bool("weather_fahrenheit", false)) { store.set("weather_fahrenheit", it) }
     Choice(store.tr("الرياح", "Wind"), listOf("km" to store.tr("كم/س", "km/h"), "ms" to store.tr("م/ث", "m/s"), "mph" to store.tr("ميل/س", "mph")), store.string("weather_wind", "km")) { store.set("weather_wind", it) }
-    Card { Soft(store.tr("الطقس من Open-Meteo، مرة بالساعة والشاشة شغّالة. بينبعت لهم مكان المدينة بالتقريب بس: لا موقعك، ولا اسمك، ولا أي شي من تلفونك.", "The weather is from Open-Meteo, once an hour while the screen is on. They are told roughly where the city is, and nothing else: not where you are, not your name, nothing from your phone.")) }
+    Card { Soft(store.tr("الطقس من Open-Meteo، مرة كل ساعة والشاشة مضاءة. يُرسل إليهم مكان المدينة بالتقريب فقط: لا موقعك، ولا اسمك، ولا أي شيء من هاتفك.", "The weather is from Open-Meteo, once an hour while the screen is on. They are told roughly where the city is, and nothing else: not where you are, not your name, nothing from your phone.")) }
 }

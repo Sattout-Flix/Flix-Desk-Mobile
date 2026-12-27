@@ -46,7 +46,6 @@ import com.flix.deskmobile.Quran
 import com.flix.deskmobile.Store
 import com.flix.deskmobile.Surah
 import com.flix.deskmobile.quran.Khatma
-import com.flix.deskmobile.quran.Portion
 import androidx.compose.ui.focus.onFocusChanged
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
@@ -55,13 +54,16 @@ import kotlinx.coroutines.withContext
 
 val QURAN_LISTS = listOf("قائمة" to "List", "شبكة" to "Grid")
 val READ_THEMES = listOf("زجاج" to "Glass", "ورق" to "Paper", "ليل" to "Night")
-val READ_LAYOUTS = listOf("آية آية" to "By verse", "متصل كالمصحف" to "Flowing")
+val READ_LAYOUTS = listOf("آية آية" to "By verse", "السورة كاملة" to "Whole surah", "صفحات المصحف" to "Mushaf pages")
+/** Pages unless something else was chosen since there are pages. */
+fun readLayout(store: Store) = if (store.bool("read_pages", true)) 2 else store.int("read_layout", 1).coerceIn(0, 1)
+fun readLayout(store: Store, layout: Int) { if (layout < 2) store.set("read_layout", layout); store.set("read_pages", layout == 2) }
 
-private fun digits(n: Int) = n.toString().map { '٠' + (it - '0') }.joinToString("")
+fun digits(n: Int) = n.toString().map { '٠' + (it - '0') }.joinToString("")
 /** Alone, a surah's name does not take the ending it has after "سورة". */
-private fun alone(s: Surah) = s.name.replace(Regex("[\u064B-\u0652]+$"), "")
+fun alone(s: Surah) = s.name.replace(Regex("[\u064B-\u0652]+$"), "")
 private fun num(store: Store, n: Int) = if (store.english) "$n" else digits(n)
-private const val BASMALA = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
+const val BASMALA = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
 
 /** [mode]: "on" goes on reading, "wird" reads today's portion; without one it is only a look and does not move the reading place. */
 private fun open(store: Store, verse: Int, go: (String) -> Unit, mode: String = "") {
@@ -69,28 +71,25 @@ private fun open(store: Store, verse: Int, go: (String) -> Unit, mode: String = 
     go("surah_${surah.number}_${verse - surah.start}_$mode")
 }
 
-private fun place(store: Store, verse: Int): String {
+fun place(store: Store, verse: Int): String {
     val s = Quran.surahOf(store.context, verse)
     return "${store.tr(alone(s), s.english)} ${num(store, verse - s.start + 1)}"
 }
 
 private fun juzName(store: Store, verse: Int) = Quran.juz(verse).let { store.tr("الجزء ${digits(it)}", "Juz $it") }
 
-/** The portion is read. What was before is kept, for a tap by mistake. */
-private fun finish(store: Store, today: Portion) {
-    store.set("khatma_undo", "${store.today().toEpochDay()},${store.int("khatma_next", 0)},${store.int("khatma_left", 0)}")
-    val whole = today.last >= 6235
-    store.set("khatma_next", if (whole) 0 else today.last + 1)
-    store.set("khatma_left", if (whole) 0 else (store.int("khatma_left", 1) - 1).coerceAtLeast(1))
+/** Where the khatma goes on, as a target for [Reader]. */
+fun wirdTarget(store: Store): String {
+    val k = Khatma(store)
+    val verse = (store.int("wird_at", -1).takeIf { readLayout(store) != 2 && it in k.portion.first..k.portion.last } ?: k.next).coerceAtMost(6235)
+    val surah = Quran.surahOf(store.context, verse)
+    return "${surah.number}_${verse - surah.start}_wird"
 }
 
-/** Today's part of the khatma, or null when none is running. */
-private fun portion(store: Store): Portion? {
-    val days = store.int("khatma_left", 0)
-    if (days <= 0) return null
-    val lengths = Quran.verses(store.context).map { it.length }.toIntArray()
-    return Khatma.plan(lengths, days, store.int("khatma_next", 0).coerceIn(0, lengths.lastIndex)).first()
-}
+private fun pagesIn(store: Store, n: Int) = if (store.english) (if (n == 1) "1 page" else "$n pages") else when (n) { 1 -> "صفحة واحدة"; 2 -> "صفحتان"; in 3..10 -> "$n صفحات"; else -> "$n صفحة" }
+
+/** The pages of the part [i], counted from 0. */
+private fun juzPages(store: Store, i: Int) = Quran.page(store.context, Quran.JUZ[i])..(if (i == 29) Khatma.PAGES else Quran.page(store.context, Quran.JUZ[i + 1] - 1))
 
 // The cover keeps its deep green in both themes, like a bound mushaf.
 private val COVER = listOf(Color(0xFF0E4A3E), Color(0xFF0A2C2C), Color(0xFF081A22))
@@ -122,71 +121,112 @@ private fun Cover(store: Store, go: (String) -> Unit) {
 }
 
 @Composable
-private fun KhatmaCard(store: Store, go: (String) -> Unit) {
+private fun KhatmaCard(store: Store, version: Int, go: (String) -> Unit) {
     val g = LocalGlass.current
     var choosing by remember { mutableStateOf(false) }
-    val today = portion(store)
-    if (today == null) {
-        Line(store.tr("ابدأ ختمة", "Start a khatma"), store.tr("اختر المدة والتطبيق بيقسّم الورد", "Pick how long; the app splits it"), { choosing = true }) { Text("+", fontSize = 28.sp, color = g.gold) }
-    } else {
-        val done = store.int("khatma_next", 0) / 6236f
-        Card {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(84.dp), Alignment.Center) {
-                    Canvas(Modifier.fillMaxSize().padding(5.dp)) {
-                        val line = Stroke(7.dp.toPx(), cap = StrokeCap.Round)
-                        drawArc(g.text.copy(alpha = 0.12f), 0f, 360f, false, style = line)
-                        drawArc(g.gold, -90f, -360f * done.coerceAtLeast(0.005f), false, style = line)
-                    }
-                    Text("${(done * 100).toInt()}%", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+    var moving by remember { mutableStateOf(false) }
+    val k = remember(version) { Khatma(store) }
+    if (!k.on) Line(store.tr("ابدأ ختمة", "Start a khatma"), store.tr("اختر كم صفحة في اليوم، واقرأها دفعة واحدة أو على مرات", "Choose pages a day; read them at once or a few at a time"), { choosing = true }) { Text("+", fontSize = 28.sp, color = g.gold) }
+    else if (k.done) Card(lit = true) {
+        Text(store.tr("مبروك، ختمت القرآن. تقبّل الله", "You finished the whole Quran"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(store.tr("ختمة جديدة", "Start again"), true) { Khatma.begin(store, k.rate) }
+            Chip(store.tr("إغلاق", "Close"), false) { Khatma.stop(store) }
+        }
+    } else Card {
+        val juz = Quran.juz(k.next)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(84.dp), Alignment.Center) {
+                Canvas(Modifier.fillMaxSize().padding(5.dp)) {
+                    val line = Stroke(7.dp.toPx(), cap = StrokeCap.Round)
+                    drawArc(g.text.copy(alpha = 0.12f), 0f, 360f, false, style = line)
+                    drawArc(g.gold, -90f, -360f * (k.read / 604f).coerceAtLeast(0.005f), false, style = line)
                 }
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(store.tr("ورد اليوم", "Today's portion"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("${place(store, today.first)} ${store.tr("←", "→")} ${place(store, today.last)}", fontSize = 16.sp)
-                    Soft(store.tr("باقي للختمة: ", "Left: ") + daysIn(store, store.int("khatma_left", 0)))
-                }
+                Text("${k.read * 100 / Khatma.PAGES}%", fontSize = 19.sp, fontWeight = FontWeight.Bold)
             }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Goes on where the portion was left.
-                Chip(store.tr("اقرأ", "Read"), true) { open(store, store.int("wird_at", -1).takeIf { it in today.first..today.last } ?: today.first, go, "wird") }
-                Chip(store.tr("تمّ الورد ✓", "Done ✓"), false) { finish(store, today) }
-                Chip("⋯", false) { choosing = true }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(store.tr("قرأت ${juz - 1} من 30 جزءًا", "${juz - 1} of 30 juz read"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(store.tr("${k.read} من 604 صفحة", "${k.read} of 604 pages"), fontSize = 17.sp, color = g.gold)
+                Soft(juzPages(store, juz - 1).let { store.tr("أنت في الجزء $juz، صفحاته من ${it.first} إلى ${it.last}", "You are in juz $juz, pages ${it.first} to ${it.last}") })
             }
         }
+        Spacer(Modifier.height(12.dp))
+        // One piece for each juz, filled as far as it is read.
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(2.dp)) {
+                repeat(30) { i ->
+                    val p = juzPages(store, i)
+                    val part = ((k.read - p.first + 1) / p.count().toFloat()).coerceIn(0f, 1f)
+                    Box(Modifier.weight(1f).height(9.dp).clip(RoundedCornerShape(3.dp)).background(g.text.copy(alpha = 0.13f))) { Box(Modifier.fillMaxWidth(part).fillMaxHeight().background(g.gold)) }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Day(store, k)
+        Spacer(Modifier.height(6.dp))
+        Soft((if (k.next == 0) store.tr("تبدأ من ", "It begins at ") else store.tr("تتابع من ", "It goes on at ")) + place(store, k.next) + store.tr("، الصفحة ${k.page}", ", page ${k.page}") + " · " + store.tr("تختم في نحو ${daysIn(store, k.days)}", "about ${daysIn(store, k.days)} to the end"))
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(if (k.next == 0) store.tr("ابدأ القراءة", "Start") else store.tr("تابع من مكانك", "Go on"), true) { go("wird") }
+            Chip(store.tr("عدّل مكانك", "Move your place"), false) { moving = true }
+            Chip("⋯", false) { choosing = true }
+        }
     }
-    val undo = store.string("khatma_undo", "").split(',').mapNotNull { it.toIntOrNull() }
-    if (undo.size == 3 && undo[0].toLong() == store.today().toEpochDay()) Row(verticalAlignment = Alignment.CenterVertically) {
-        Soft(if (today == null) store.tr("مبروك، ختمت القرآن. الله يتقبّل", "You finished the whole Quran") else store.tr("تمّ ورد اليوم، الله يتقبّل", "Today's portion is done"), Modifier.weight(1f))
-        Chip(store.tr("تراجع", "Undo"), false) { store.set("khatma_next", undo[1]); store.set("khatma_left", undo[2]); store.set("khatma_undo", "") }
+    if (moving) Sheet({ moving = false }, stays = true) {
+        Text(store.tr("إلى أين وصلت؟", "How far are you?"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Soft(store.tr("إن قرأت في مصحف ورقي مثلًا. الصفحات بترقيم مصحف المدينة.", "If you read in a printed mushaf, say. Pages are those of the Medina mushaf."))
+        val starts = Quran.pages(store.context)
+        fun to(page: Int) = k.reach(if (page > Khatma.PAGES) Khatma.WHOLE else starts[page - 1])
+        Stepper(store.tr("أتابع من الصفحة", "Go on at page"), k.page, "${k.page}", range = 1..Khatma.PAGES) { to(it) }
+        androidx.compose.material3.Slider(k.page.toFloat(), { to(it.toInt()) }, valueRange = 1f..604f, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = g.accent, activeTrackColor = g.accent, inactiveTrackColor = g.text.copy(alpha = 0.15f)))
+        Soft(place(store, k.next.coerceAtMost(6235)) + " · " + juzName(store, k.next.coerceAtMost(6235)))
     }
-    if (choosing) Sheet({ choosing = false }, stays = today != null) {
-        var length by remember { mutableIntStateOf(30) }
+    if (choosing) Sheet({ choosing = false }, stays = k.on) {
+        var wish by remember { mutableIntStateOf(20) }
         // 1: start again, 2: stop. Both lose the progress, so they ask.
         var sure by remember { mutableIntStateOf(0) }
-        Text(if (today == null) store.tr("مدة الختمة", "Khatma length") else store.tr("خلّص الباقي خلال", "Finish the rest in"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Chips(listOf(7, 15, 30, 60, 90, 180, 365).map { it to daysIn(store, it) }, { it == if (today == null) length else store.int("khatma_left", 0) }) {
-            if (today == null) length = it else store.set("khatma_left", it)
-        }
-        if (today != null) Soft(store.tr("تقدّمك بيضل، وبس الورد بيتغيّر", "Your progress stays; only the portion changes"))
-        Toggle(store.tr("تذكير يومي", "Daily reminder"), null, store.bool("wird_on", false)) { store.set("wird_on", it) }
-        Stepper(store.tr("ساعة التذكير", "Reminder hour"), store.int("wird_hour", 20), "${store.int("wird_hour", 20)}:00", range = 0..23) { store.set("wird_hour", it) }
-        if (today == null) Chip(store.tr("ابدأ الختمة", "Start"), true) {
-            store.set("khatma_undo", ""); store.set("khatma_next", 0); store.set("khatma_left", length); choosing = false
-        } else if (sure == 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val rate = if (k.on) k.rate else wish
+        val rest = if (k.on) (Khatma.PAGES - k.read).coerceAtLeast(1) else Khatma.PAGES
+        fun pick(n: Int) { if (k.on) { store.set("khatma_rate", n); store.set("khatma_left", 0) } else wish = n }
+        Text(store.tr("كم صفحة في اليوم؟", "How many pages a day?"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Stepper(store.tr("في اليوم", "A day"), rate, pagesIn(store, rate), range = 1..604) { pick(it) }
+        Chips(listOf(2, 4, 8, 10, 20, 40).map { it to pagesIn(store, it) }, { it == rate }) { pick(it) }
+        Soft(store.tr("الجزء نحو 20 صفحة. بهذا العدد تختم في نحو ${daysIn(store, (rest + rate - 1) / rate)}.", "A juz is about 20 pages. This way it takes about ${daysIn(store, (rest + rate - 1) / rate)}."))
+        Text(store.tr("أو اختر المدة", "Or choose how long"), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Chips(listOf(7, 15, 30, 60, 90, 180, 365).map { it to daysIn(store, it) }, { Khatma.rate(rest, it) == rate }) { pick(Khatma.rate(rest, it)) }
+        WirdReminder(store, rate)
+        if (!k.on) Chip(store.tr("ابدأ الختمة", "Start"), true) { Khatma.begin(store, wish); choosing = false }
+        else if (sure == 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(store.tr("ابدأ من جديد", "Start again"), false) { sure = 1 }
             Chip(store.tr("إلغاء الختمة", "Stop"), false) { sure = 2 }
         } else Card(lit = true) {
-            Text(store.tr("أكيد؟ تقدّمك بهالختمة بينمسح.", "Sure? The progress of this khatma will be lost."), fontSize = 17.sp)
+            Text(store.tr("هل أنت متأكد؟ سيُمحى تقدّمك في هذه الختمة.", "Sure? The progress of this khatma will be lost."), fontSize = 17.sp)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(if (sure == 1) store.tr("إي، من جديد", "Yes, start again") else store.tr("إي، إلغيها", "Yes, stop it"), true) {
-                    store.set("khatma_undo", ""); store.set("khatma_next", 0); if (sure == 2) store.set("khatma_left", 0); choosing = false
-                }
+                Chip(if (sure == 1) store.tr("نعم، من جديد", "Yes, start again") else store.tr("نعم، إلغاء", "Yes, stop it"), true) { if (sure == 1) Khatma.begin(store, k.rate) else Khatma.stop(store); choosing = false }
                 Chip(store.tr("لا", "No"), false) { sure = 0 }
             }
         }
+    }
+}
+
+/** Once a day, or every few hours with a few pages each time. */
+@Composable
+private fun WirdReminder(store: Store, rate: Int) {
+    val on = store.bool("wird_on", false)
+    val every = store.int("wird_every", 0)
+    Toggle(store.tr("تذكير بالورد", "Reminder"), store.tr("يتوقف وحده عندما تكمل ورد اليوم", "It stops once the day's pages are read"), on) { store.set("wird_on", it) }
+    if (!on) return
+    Chips(listOf(0 to store.tr("مرة في اليوم", "Once a day"), 1 to store.tr("كل ساعة", "Every hour"), 2 to store.tr("كل ساعتين", "Every 2 hours"), 3 to store.tr("كل 3 ساعات", "Every 3 hours")), { it == every }) { store.set("wird_every", it) }
+    val from = store.int("wird_hour", 20)
+    val until = store.int("wird_until", 22)
+    Stepper(if (every == 0) store.tr("الساعة", "At") else store.tr("من الساعة", "From"), from, "$from:00", range = 0..23) { store.set("wird_hour", it) }
+    if (every > 0) {
+        Stepper(store.tr("حتى الساعة", "Until"), until, "$until:00", range = 0..23) { store.set("wird_until", it) }
+        val times = Khatma.hours(store).size
+        if (times > 1) Soft(store.tr("$times مرات في اليوم، نحو ${pagesIn(store, Khatma.rate(rate, times))} في كل مرة", "$times times a day, about ${pagesIn(store, Khatma.rate(rate, times))} each time"))
     }
 }
 
@@ -233,7 +273,7 @@ fun QuranIndex(store: Store, version: Int, go: (String) -> Unit) {
         item(span = whole) {
             Column(Modifier.padding(bottom = 6.dp), Arrangement.spacedBy(12.dp)) {
                 // The field moves to the top once it is used, so the results have the screen.
-                if (!seeking) { Cover(store, go); KhatmaCard(store, go) }
+                if (!seeking) { Cover(store, go); KhatmaCard(store, version, go) }
                 OutlinedTextField(words, { words = it }, Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }, singleLine = true,
                     trailingIcon = if (seeking) ({ Box(Modifier.size(48.dp).clickable { words = ""; focus.clearFocus() }, Alignment.Center) { Text("✕", fontSize = 18.sp) } }) else null,
                     placeholder = { Text(store.tr("ابحث في الآيات", "Search the verses")) }, shape = RoundedCornerShape(20.dp))
@@ -242,16 +282,16 @@ fun QuranIndex(store: Store, version: Int, go: (String) -> Unit) {
         }
         if (searching) {
             val list = found
-            item(span = whole) { Soft(when { list == null -> store.tr("عم ندوّر…", "Searching…"); list.isEmpty() -> store.tr("ما في نتائج", "Nothing found"); else -> store.tr("النتائج: ${list.size} آية", "Results: ${list.size}") }) }
+            item(span = whole) { Soft(when { list == null -> store.tr("جارٍ البحث…", "Searching…"); list.isEmpty() -> store.tr("لا توجد نتائج", "Nothing found"); else -> store.tr("النتائج: ${list.size} آية", "Results: ${list.size}") }) }
             items(list.orEmpty(), span = { GridItemSpan(maxLineSpan) }) { i -> VerseCard(store, i, go) }
         } else when (tab) {
             1 -> items(30) { i ->
                 val start = Quran.JUZ[i]
-                IndexRow(num(store, i + 1), store.tr("الجزء ${digits(i + 1)}", "Juz ${i + 1}"), Quran.bareStart(context, start), place(store, start), store.english) { open(store, start, go) }
+                IndexRow(num(store, i + 1), store.tr("الجزء ${digits(i + 1)}", "Juz ${i + 1}"), Quran.bareStart(context, start), juzPages(store, i).let { place(store, start) + "\n" + store.tr("ص ${digits(it.first)} – ${digits(it.last)}", "p. ${it.first} – ${it.last}") }, store.english) { open(store, start, go) }
             }
             2 -> {
                 val marks = store.string("marks", "").split(',').mapNotNull { it.toIntOrNull() }.filter { it in 0..6235 }.sorted()
-                if (marks.isEmpty()) item(span = whole) { Soft(store.tr("المس أي آية وأنت بتقرأ لتحط عليها علامة", "Tap a verse while reading to bookmark it"), Modifier.padding(12.dp)) }
+                if (marks.isEmpty()) item(span = whole) { Soft(store.tr("المس أي آية أثناء القراءة لتضع عليها علامة", "Tap a verse while reading to bookmark it"), Modifier.padding(12.dp)) }
                 items(marks, span = { GridItemSpan(maxLineSpan) }) { i -> VerseCard(store, i, go) }
             }
             else -> items(surahs, key = { it.number }) { s: Surah ->
@@ -271,8 +311,8 @@ private fun VerseCard(store: Store, i: Int, go: (String) -> Unit) {
 
 /** The framed heading a mushaf opens each surah with. */
 @Composable
-private fun SurahBanner(store: Store, surah: Surah, gold: Color, ink: Color) {
-    Box(Modifier.fillMaxWidth().height(92.dp), Alignment.Center) {
+fun SurahBanner(store: Store, surah: Surah, gold: Color, ink: Color, height: androidx.compose.ui.unit.Dp = 92.dp) {
+    Box(Modifier.fillMaxWidth().height(height), Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
@@ -295,8 +335,8 @@ private fun SurahBanner(store: Store, surah: Surah, gold: Color, ink: Color) {
             drawPath(frame, gold.copy(alpha = 0.12f))
             drawPath(frame, gold, style = Stroke(1.2.dp.toPx()))
             for (x in listOf(side / 2 + 2.dp.toPx(), w - side / 2 - 2.dp.toPx())) {
-                drawPath(starPath(Offset(x, h / 2), 25.dp.toPx()), gold.copy(alpha = 0.14f))
-                drawPath(starPath(Offset(x, h / 2), 25.dp.toPx()), gold, style = Stroke(1.2.dp.toPx()))
+                drawPath(starPath(Offset(x, h / 2), minOf(25.dp.toPx(), h * 0.42f)), gold.copy(alpha = 0.14f))
+                drawPath(starPath(Offset(x, h / 2), minOf(25.dp.toPx(), h * 0.42f)), gold, style = Stroke(1.2.dp.toPx()))
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -304,17 +344,17 @@ private fun SurahBanner(store: Store, surah: Surah, gold: Color, ink: Color) {
                 Text(num(store, surah.count), color = ink, fontSize = 13.sp, lineHeight = 15.sp)
                 Text(store.tr("آية", "verses"), color = ink, fontSize = 11.sp, lineHeight = 13.sp)
             }
-            Naskh("سورة ${surah.name}", 30, Modifier.weight(1f), ink, TextAlign.Center)
+            Naskh("سورة ${surah.name}", if (height < 80.dp) 25 else 30, Modifier.weight(1f), ink, TextAlign.Center)
             Text(store.tr(if (surah.meccan) "مكية" else "مدنية", if (surah.meccan) "Meccan" else "Medinan"), Modifier.width(52.dp), color = ink, fontSize = if (store.english) 9.sp else 12.sp, textAlign = TextAlign.Center, maxLines = 1)
         }
     }
 }
 
-private fun inkOf(theme: Int, g: Glass) = when (theme) { 1 -> Color(0xFF2B2414); 2 -> Color(0xFFD9D4C5); else -> g.text }
-private fun goldOf(theme: Int, g: Glass) = when (theme) { 1 -> Color(0xFF7A5510); 2 -> Color(0xFFC9A95F); else -> g.gold }
+fun inkOf(theme: Int, g: Glass) = when (theme) { 1 -> Color(0xFF2B2414); 2 -> Color(0xFFD9D4C5); else -> g.text }
+fun goldOf(theme: Int, g: Glass) = when (theme) { 1 -> Color(0xFF7A5510); 2 -> Color(0xFFC9A95F); else -> g.gold }
 
 /** A page with the double gold line of a mushaf. */
-private fun Modifier.leaf(theme: Int, g: Glass): Modifier {
+fun Modifier.leaf(theme: Int, g: Glass): Modifier {
     val shape = RoundedCornerShape(22.dp)
     val gold = goldOf(theme, g)
     return clip(shape).then(
@@ -335,6 +375,14 @@ fun ReaderPicture(store: Store, theme: Int, layout: Int) {
         }
     }
     Box(Modifier.fillMaxSize().background(g.ground).background(Brush.linearGradient(listOf(g.accent.copy(alpha = 0.3f), Color(0xFF4C6FE0).copy(alpha = 0.3f)))).padding(8.dp).leaf(theme, g)) {
+        if (layout == 2) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                SurahBanner(store, surah, goldOf(theme, g), inkOf(theme, g), 66.dp)
+                Text(text(0..4), Modifier.fillMaxWidth().weight(1f), color = inkOf(theme, g), fontFamily = naskh, fontSize = 23.sp, lineHeight = 48.sp, textAlign = TextAlign.Justify, style = TextStyle(textDirection = TextDirection.Rtl), overflow = androidx.compose.ui.text.style.TextOverflow.Clip)
+                Text("﴿ ${digits(2)} ﴾", Modifier.fillMaxWidth(), color = goldOf(theme, g), fontSize = 18.sp, textAlign = TextAlign.Center)
+            }
+            return@Box
+        }
         Column(Modifier.padding(12.dp)) {
             SurahBanner(store, surah, goldOf(theme, g), inkOf(theme, g))
             Spacer(Modifier.height(10.dp))
@@ -368,19 +416,42 @@ private fun SurahTile(store: Store, s: Surah, onClick: () -> Unit) = Card(onClic
 
 @Composable
 private fun SurahRow(store: Store, s: Surah, onClick: () -> Unit) = IndexRow(
-    num(store, s.number), store.tr(alone(s), s.english), store.tr(if (s.meccan) "مكية" else "مدنية", if (s.meccan) "Meccan" else "Medinan"),
-    store.tr("${digits(s.count)} آية", "${s.count} verses"), store.english, onClick,
+    num(store, s.number), store.tr(alone(s), s.english), store.tr("${if (s.meccan) "مكية" else "مدنية"} · ${digits(s.count)} آية", "${if (s.meccan) "Meccan" else "Medinan"} · ${s.count} verses"),
+    Quran.page(store.context, s.start).let { store.tr("ص ${digits(it)}", "p. $it") }, store.english, onClick,
 )
 
 /** [target] is "surah_verse_mode", the verse counted from 0 within the surah; for the mode see [open]. */
 @Composable
 fun Reader(store: Store, version: Int, target: String, go: (String) -> Unit) {
+    val parts = target.split('_')
+    val mode = parts.getOrElse(2) { "" }
+    val pages = readLayout(store) == 2
+    // The verse one stands at, counted through the whole Quran, so that a change of layout stays there.
+    val spot = rememberSaveable { mutableIntStateOf(Quran.surahs(store.context)[parts[0].toInt() - 1].let { it.start + (parts.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, it.count - 1) }) }
+    var options by remember { mutableStateOf(false) }
+    if (pages) PageReader(store, version, spot, mode) { options = true }
+    else {
+        val from = remember { spot.intValue }
+        val surah = Quran.surahOf(store.context, from)
+        SurahReader(store, version, "${surah.number}_${from - surah.start}_$mode", go, { spot.intValue = it }) { options = true }
+    }
+    if (options) Sheet({ options = false }, stays = true) {
+        ReadingPictures(store)
+        if (pages) Toggle(store.tr("الصفحة كاملة على الشاشة", "The whole page on the screen"), store.tr("حجم الخط يضبط نفسه. بدونه تختار الحجم وتمرّر الصفحة", "The text sizes itself. Without it you choose the size and scroll"), store.bool("read_fit", true)) { store.set("read_fit", it) }
+        if (!pages || !store.bool("read_fit", true)) store.int("read_size", 28).let { size -> Stepper(store.tr("حجم الخط", "Text size"), size, step = 2, range = 20..48) { store.set("read_size", it) } }
+    }
+}
+
+/** A surah from beginning to end, to scroll through. */
+@Composable
+private fun SurahReader(store: Store, version: Int, target: String, go: (String) -> Unit, onPlace: (Int) -> Unit, onOptions: () -> Unit) {
     val context = LocalContext.current
     val g = LocalGlass.current
     val parts = target.split('_')
     val surah = Quran.surahs(context)[parts[0].toInt() - 1]
     val mode = parts.getOrElse(2) { "" }
-    val today = remember(version) { if (mode == "wird") portion(store) else null }
+    val khatma = remember(version) { Khatma(store) }
+    val today = if (mode == "wird" && khatma.on && !khatma.done) khatma.portion else null
     val verses = Quran.verses(context)
     val theme = store.int("read_theme", 0)
     val layout = store.int("read_layout", 1)
@@ -396,7 +467,6 @@ fun Reader(store: Store, version: Int, target: String, go: (String) -> Unit) {
     // Item 0 is the heading, so a verse sits one further down.
     val state = rememberLazyListState(if (startVerse == 0) 0 else groups.indexOfFirst { startVerse in it } + 1)
     var picked by remember { mutableStateOf<Int?>(null) }
-    var options by remember { mutableStateOf(false) }
 
     val ink = inkOf(theme, g)
     val gold = goldOf(theme, g)
@@ -456,6 +526,7 @@ fun Reader(store: Store, version: Int, target: String, go: (String) -> Unit) {
         val verse = here()
         spot.intValue = verse - surah.start
         landed = state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset
+        onPlace(verse)
         if (mode == "wird") store.set("wird_at", verse) else if (reading) store.set("last_verse", verse)
     }
     DisposableEffect(surah.number, layout, size) {
@@ -469,14 +540,14 @@ fun Reader(store: Store, version: Int, target: String, go: (String) -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(top = 6.dp)) {
+    Column(Modifier.fillMaxSize().padding(top = 6.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackMark()
             Spacer(Modifier.width(10.dp))
             Text(store.tr(alone(surah), surah.english), Modifier.weight(1f), color = g.soft, fontSize = 16.sp, maxLines = 1)
             val juz by remember(surah.number, layout, size) { derivedStateOf { Quran.juz(here()) } }
             Text(store.tr("الجزء ${digits(juz)}", "Juz $juz"), color = g.gold, fontSize = 16.sp)
-            Row(Modifier.weight(1.5f), Arrangement.End) { Chip(store.tr("الخط والخلفية", "Text and page"), false) { options = true } }
+            Row(Modifier.weight(1.5f), Arrangement.End) { Chip(store.tr("الخط والخلفية", "Text and page"), false) { onOptions() } }
         }
         if (today != null) Text(store.tr("ورد اليوم حتى ", "Today's portion ends at ") + place(store, today.last), Modifier.fillMaxWidth().padding(top = 2.dp), color = g.gold, fontSize = 15.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
@@ -514,8 +585,8 @@ fun Reader(store: Store, version: Int, target: String, go: (String) -> Unit) {
                         onTextLayout = { drawn = it; laid[row] = it to ends }, style = TextStyle(textDirection = TextDirection.Rtl))
                     if (today != null && group.last() == stop) Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                         Rule(color = gold)
-                        Text(store.tr("هون بيخلص ورد اليوم", "Today's portion ends here"), color = ink, fontSize = 17.sp)
-                        Chip(store.tr("تمّ الورد ✓", "Done ✓"), true) { finish(store, today); go("quran") }
+                        Text(store.tr("هنا ينتهي ورد اليوم", "Today's portion ends here"), color = ink, fontSize = 17.sp)
+                        Chip(store.tr("تمّ الورد ✓", "Done ✓"), true) { khatma.reach(today.last + 1); go("quran") }
                         Rule(color = gold)
                     } else if (!flowing) Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(1.dp).background(gold.copy(alpha = 0.25f)))
                 }
@@ -531,28 +602,42 @@ fun Reader(store: Store, version: Int, target: String, go: (String) -> Unit) {
         }
     }
 
-    if (options) Sheet({ options = false }, stays = true) {
-        ReadingPictures(store)
-        Stepper(store.tr("حجم الخط", "Text size"), size, step = 2, range = 20..48) { store.set("read_size", it) }
-    }
+    picked?.let { VerseSheet(store, it, mode) { picked = null } }
+}
 
-    picked?.let { verse ->
-        val marks = store.string("marks", "").split(',').mapNotNull { it.toIntOrNull() }
-        Sheet({ picked = null }, stays = true) {
-            Text(verses[verse], Modifier.fillMaxWidth(), fontFamily = naskh, fontSize = 24.sp, lineHeight = 52.sp, textAlign = TextAlign.Center)
-            Text("${place(store, verse)} · ${juzName(store, verse)}", color = g.gold, fontSize = 15.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(if (verse in marks) store.tr("شيل العلامة", "Unmark") else store.tr("حط علامة", "Bookmark"), verse in marks) {
-                    store.set("marks", (if (verse in marks) marks - verse else marks + verse).joinToString(","))
+/** A verse that was touched: to stop at, to mark, to share, and what it means. */
+@Composable
+fun VerseSheet(store: Store, verse: Int, mode: String, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val g = LocalGlass.current
+    val marks = store.string("marks", "").split(',').mapNotNull { it.toIntOrNull() }
+    val khatma = Khatma(store)
+    var said by remember { mutableStateOf("") }
+    Sheet(onClose, stays = true) {
+        Text(Quran.verses(context)[verse], Modifier.fillMaxWidth(), fontFamily = naskh, fontSize = 24.sp, lineHeight = 52.sp, textAlign = TextAlign.Center)
+        Text("${place(store, verse)} · ${juzName(store, verse)} · ${Quran.page(context, verse).let { store.tr("الصفحة ${digits(it)}", "page $it") }}", color = g.gold, fontSize = 15.sp)
+        if (said.isNotEmpty()) Text(said, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Chips(buildList {
+            add(0 to store.tr("توقفت هنا", "I stopped here"))
+            // Reading something else while a khatma runs, both places can be meant.
+            if (khatma.on && mode != "wird") add(1 to store.tr("الختمة وصلت إلى هنا", "The khatma is here"))
+            add(2 to if (verse in marks) store.tr("إزالة العلامة", "Unmark") else store.tr("وضع علامة", "Bookmark"))
+            add(3 to store.tr("مشاركة", "Share"))
+        }, { it == 0 || it == 2 && verse in marks }) {
+            when (it) {
+                0, 1 -> {
+                    if (it == 1 || mode == "wird" && khatma.on) khatma.reach(verse + 1) else store.set("last_verse", (verse + 1).coerceAtMost(6235))
+                    said = store.tr("✓ حُفظ مكانك. ستتابع من الآية التي بعدها.", "✓ Kept. You will go on at the next verse.")
                 }
-                Chip(store.tr("مشاركة", "Share"), false) {
-                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "﴿${verses[verse]}﴾ [${place(store, verse)}]")
+                2 -> store.set("marks", (if (verse in marks) marks - verse else marks + verse).joinToString(","))
+                else -> {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "﴿${Quran.verses(context)[verse]}﴾ [${place(store, verse)}]")
                     context.startActivity(Intent.createChooser(send, null))
                 }
             }
-            Rule()
-            Text(store.tr("التفسير الميسر", "Al-Muyassar tafsir"), fontSize = 18.sp, color = g.gold)
-            Text(Quran.tafsir(context)[verse], fontSize = 18.sp, lineHeight = 32.sp)
         }
+        Rule()
+        Text(store.tr("التفسير الميسر", "Al-Muyassar tafsir"), fontSize = 18.sp, color = g.gold)
+        Text(Quran.tafsir(context)[verse], fontSize = 18.sp, lineHeight = 32.sp)
     }
 }

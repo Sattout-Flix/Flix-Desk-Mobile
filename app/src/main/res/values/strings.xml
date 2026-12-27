@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_clock">الساعة والتاريخ</string>
+    <string name="w_clock_about">الساعة مع التاريخ الميلادي والهجري، بستة أشكال</string>
+    <string name="w_next">الصلاة القادمة</string>
+    <string name="w_next_about">اسم الصلاة القادمة ووقتها وكم بقي لها</string>
+    <string name="w_times">مواقيت اليوم</string>
+    <string name="w_times_about">الصلوات الخمس والشروق في نظرة واحدة</string>
+    <string name="w_saying">آية أو حديث</string>
+    <string name="w_saying_about">آية أو حديث أو دعاء، يتجدّد وحده</string>
+    <string name="w_battery">البطارية</string>
+    <string name="w_battery_about">نسبة شحن الهاتف</string>
+</resources>

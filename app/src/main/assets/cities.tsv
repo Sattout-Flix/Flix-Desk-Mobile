@@ -51,11 +51,11 @@ aswan	أسوان	Aswan	24.0889	32.8998	Africa/Cairo	egypt
 khartoum	الخرطوم	Khartoum	15.5007	32.5599	Africa/Khartoum	egypt
 tripoli	طرابلس (ليبيا)	Tripoli, Libya	32.8872	13.1913	Africa/Tripoli	egypt
 benghazi	بنغازي	Benghazi	32.1167	20.0667	Africa/Tripoli	egypt
-tunis	تونس	Tunis	36.8065	10.1815	Africa/Tunis	mwl
-sfax	صفاقس	Sfax	34.7406	10.7603	Africa/Tunis	mwl
-algiers	الجزائر	Algiers	36.7538	3.0588	Africa/Algiers	mwl
-oran	وهران	Oran	35.6971	-0.6308	Africa/Algiers	mwl
-constantine	قسنطينة	Constantine	36.365	6.6147	Africa/Algiers	mwl
+tunis	تونس	Tunis	36.8065	10.1815	Africa/Tunis	tunisia
+sfax	صفاقس	Sfax	34.7406	10.7603	Africa/Tunis	tunisia
+algiers	الجزائر	Algiers	36.7538	3.0588	Africa/Algiers	algeria
+oran	وهران	Oran	35.6971	-0.6308	Africa/Algiers	algeria
+constantine	قسنطينة	Constantine	36.365	6.6147	Africa/Algiers	algeria
 casablanca	الدار البيضاء	Casablanca	33.5731	-7.5898	Africa/Casablanca	morocco
 rabat	الرباط	Rabat	34.0209	-6.8416	Africa/Casablanca	morocco
 marrakesh	مراكش	Marrakesh	31.6295	-7.9811	Africa/Casablanca	morocco
@@ -69,7 +69,7 @@ istanbul	إسطنبول	Istanbul	41.0082	28.9784	Europe/Istanbul	turkey
 ankara	أنقرة	Ankara	39.9334	32.8597	Europe/Istanbul	turkey
 izmir	إزمير	Izmir	38.4237	27.1428	Europe/Istanbul	turkey
 bursa	بورصة	Bursa	40.1885	29.061	Europe/Istanbul	turkey
-tehran	طهران	Tehran	35.6892	51.389	Asia/Tehran	mwl
+tehran	طهران	Tehran	35.6892	51.389	Asia/Tehran	tehran
 karachi	كراتشي	Karachi	24.8607	67.0011	Asia/Karachi	karachi
 lahore	لاهور	Lahore	31.5204	74.3587	Asia/Karachi	karachi
 islamabad	إسلام آباد	Islamabad	33.6844	73.0479	Asia/Karachi	karachi
@@ -99,7 +99,7 @@ brussels	بروكسل	Brussels	50.8503	4.3517	Europe/Brussels	mwl
 stockholm	ستوكهولم	Stockholm	59.3293	18.0686	Europe/Stockholm	mwl
 madrid	مدريد	Madrid	40.4168	-3.7038	Europe/Madrid	mwl
 rome	روما	Rome	41.9028	12.4964	Europe/Rome	mwl
-moscow	موسكو	Moscow	55.7558	37.6173	Europe/Moscow	mwl
+moscow	موسكو	Moscow	55.7558	37.6173	Europe/Moscow	russia
 newyork	نيويورك	New York	40.7128	-74.006	America/New_York	isna
 chicago	شيكاغو	Chicago	41.8781	-87.6298	America/Chicago	isna
 houston	هيوستن	Houston	29.7604	-95.3698	America/Chicago	isna

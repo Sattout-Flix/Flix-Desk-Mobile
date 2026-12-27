@@ -145,9 +145,9 @@ fun DhikrPage(store: Store, onOpen: (String) -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     // They point to where the reading goes: on is to the left in Arabic.
                     val (on, back) = if (store.english) "right" to "left" else "left" to "right"
-                    Press(back, store.tr("اللي قبله", "Previous"), 48.dp) { step(-1) }
+                    Press(back, store.tr("السابق", "Previous"), 48.dp) { step(-1) }
                     Press("again", store.tr("من الصفر", "From zero"), 48.dp, on = count > 0) { store.set("tasbih_count", 0) }
-                    Press(on, store.tr("اللي بعده", "Next"), 48.dp) { step(1) }
+                    Press(on, store.tr("التالي", "Next"), 48.dp) { step(1) }
                 }
             }
         }
@@ -169,11 +169,11 @@ fun TasksPage(store: Store, tallest: Dp) {
     val all = Everyday.tasks(store)
     val open = all.count { !it.done }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-        Head("tasks", store.tr("المهام", "Tasks"), if (all.isEmpty()) "" else if (open == 0) store.tr("خلّصتهم كلهم", "All done") else store.tr("باقي $open", "$open left")) {
+        Head("tasks", store.tr("المهام", "Tasks"), if (all.isEmpty()) "" else if (open == 0) store.tr("أنجزتها كلها", "All done") else store.tr("بقي $open", "$open left")) {
             if (all.any { it.done }) Text(store.tr("امسح المنجز", "Clear done"), Modifier.clip(CircleShape).clickable { Everyday.clearDone(store) }.padding(horizontal = 8.dp, vertical = 6.dp), color = g.accentText, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         Entry(store.tr("مهمة جديدة", "New task"), store.tr("أضف", "Add")) { Everyday.addTask(store, it) }
-        if (all.isEmpty()) Text(store.tr("اكتب شغلة بدك ياها، والمسها لما تخلص.", "Write something you want to do, and touch it when it is done."), Modifier.fillMaxWidth().padding(vertical = 14.dp), color = g.soft, fontSize = 15.sp, lineHeight = 23.sp, textAlign = TextAlign.Center)
+        if (all.isEmpty()) Text(store.tr("اكتب مهمة، والمسها عندما تنجزها.", "Write something you want to do, and touch it when it is done."), Modifier.fillMaxWidth().padding(vertical = 14.dp), color = g.soft, fontSize = 15.sp, lineHeight = 23.sp, textAlign = TextAlign.Center)
         else LazyColumn(Modifier.fillMaxWidth().heightIn(max = tallest - 60.dp).clip(RoundedCornerShape(18.dp)), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             items(all, { it.id }) { t ->
                 Item(Modifier.animateItem().semantics(true) { toggleableState = androidx.compose.ui.state.ToggleableState(t.done) }, store.tr("احذف", "Delete"), { Everyday.removeTask(store, t.id) }, { Everyday.tick(store, t.id) }) {
@@ -225,11 +225,11 @@ fun WaterPage(store: Store) {
         }
         Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
             Text("$drunk", fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-            Text(if (drunk >= goal) store.tr("وصلت لهدفك، صحتين", "You made it") else store.tr("من $goal مل", "of $goal ml"), color = if (drunk >= goal) g.good else g.soft, fontSize = 16.sp, fontWeight = if (drunk >= goal) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+            Text(if (drunk >= goal) store.tr("وصلت إلى هدفك، بالعافية", "You made it") else store.tr("من $goal مل", "of $goal ml"), color = if (drunk >= goal) g.good else g.soft, fontSize = 16.sp, fontWeight = if (drunk >= goal) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 Key(store.tr("شربت $glass", "+ $glass"), true, Modifier.weight(1f).semantics { contentDescription = store.tr("شربت $glass مليلتر", "Drank $glass millilitres") }) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); Everyday.drink(store, glass) }
-                Press("minus", store.tr("رجّع كاسة", "Take one back"), 48.dp, on = drunk > 0) { Everyday.drink(store, -glass) }
+                Press("minus", store.tr("إرجاع كأس", "Take one back"), 48.dp, on = drunk > 0) { Everyday.drink(store, -glass) }
             }
         }
     }
@@ -252,18 +252,18 @@ fun RemindPage(store: Store, tallest: Dp) {
         Everyday.remind(store, text, at, if (again) every else 0); text = ""; again = false; focus.clearFocus()
     }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-        Head("alarm", store.tr("ذكّرني", "Remind me"), store.tr("اكتب، واختار بعد قديش", "Write, then choose when"))
+        Head("alarm", store.tr("ذكّرني", "Remind me"), store.tr("اكتب، واختر بعد كم", "Write, then choose when"))
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Box(Modifier.weight(1f).height(50.dp).clip(CircleShape).background(g.text.copy(alpha = 0.09f)).border(1.dp, g.text.copy(alpha = 0.14f), CircleShape).padding(horizontal = 18.dp), Alignment.CenterStart) {
-                if (text.isEmpty()) Text(store.tr("بشو ذكّرك؟", "About what?"), color = g.soft, fontSize = 17.sp, maxLines = 1)
-                BasicTextField(text, { text = it.take(120) }, Modifier.fillMaxWidth().semantics { contentDescription = store.tr("بشو ذكّرك؟", "About what?") }, singleLine = true, textStyle = TextStyle(color = g.text, fontSize = 17.sp), cursorBrush = SolidColor(g.accentText),
+                if (text.isEmpty()) Text(store.tr("بماذا أذكّرك؟", "About what?"), color = g.soft, fontSize = 17.sp, maxLines = 1)
+                BasicTextField(text, { text = it.take(120) }, Modifier.fillMaxWidth().semantics { contentDescription = store.tr("بماذا أذكّرك؟", "About what?") }, singleLine = true, textStyle = TextStyle(color = g.text, fontSize = 17.sp), cursorBrush = SolidColor(g.accentText),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }))
             }
-            Pill(store.tr("بيتكرر", "Repeat"), again, Modifier.width(84.dp)) { again = !again }
+            Pill(store.tr("يتكرر", "Repeat"), again, Modifier.width(84.dp)) { again = !again }
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
-            listOf(10 to store.tr("10 د", "10 m"), 30 to store.tr("30 د", "30 m"), 60 to store.tr("ساعة", "1 h"), 120 to store.tr("ساعتين", "2 h")).forEach { (n, name) -> Pill(name, false, Modifier.weight(1f)) { after(n) } }
-            Pill(store.tr("بكرا 9", "At 9"), false, Modifier.weight(1.15f)) { morning() }
+            listOf(10 to store.tr("10 د", "10 m"), 30 to store.tr("30 د", "30 m"), 60 to store.tr("ساعة", "1 h"), 120 to store.tr("ساعتان", "2 h")).forEach { (n, name) -> Pill(name, false, Modifier.weight(1f)) { after(n) } }
+            Pill(store.tr("غدًا 9", "At 9"), false, Modifier.weight(1.15f)) { morning() }
         }
         if (all.isNotEmpty()) LazyColumn(Modifier.fillMaxWidth().heightIn(max = tallest - 120.dp).clip(RoundedCornerShape(18.dp)), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             items(all, { it.id }) { r ->
@@ -280,7 +280,7 @@ fun RemindPage(store: Store, tallest: Dp) {
 private fun whenOf(store: Store, at: Long): String {
     val time = java.time.Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())
     val clock = store.clock(time)
-    return when (time.toLocalDate()) { LocalDate.now() -> clock; LocalDate.now().plusDays(1) -> store.tr("بكرا $clock", "tomorrow $clock"); else -> "${time.dayOfMonth}/${time.monthValue} $clock" }
+    return when (time.toLocalDate()) { LocalDate.now() -> clock; LocalDate.now().plusDays(1) -> store.tr("غدًا $clock", "tomorrow $clock"); else -> "${time.dayOfMonth}/${time.monthValue} $clock" }
 }
 
 // ---------- Calendar ----------
@@ -301,13 +301,13 @@ fun CalendarPage(store: Store) {
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val (on, back) = if (store.english) "right" to "left" else "left" to "right"
-            Press(back, store.tr("الشهر اللي قبل", "Month before"), 44.dp) { ahead-- }
+            Press(back, store.tr("الشهر السابق", "Month before"), 44.dp) { ahead-- }
             Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { ahead = 0 }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(store.part("MMMM yyyy", first), fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 val last = first.with(TemporalAdjusters.lastDayOfMonth())
                 Text((listOf(month(first), month(last)).distinct().joinToString(" – ")) + " " + hijri(last).get(ChronoField.YEAR), color = g.gold, fontSize = 15.sp, lineHeight = 20.sp, maxLines = 1)
             }
-            Press(on, store.tr("الشهر اللي بعد", "Month after"), 44.dp) { ahead++ }
+            Press(on, store.tr("الشهر التالي", "Month after"), 44.dp) { ahead++ }
         }
         Row(Modifier.fillMaxWidth()) {
             for (i in 0..6) Text(first.with(TemporalAdjusters.nextOrSame(start)).plusDays(i.toLong()).let { if (store.english) store.part("EEEEE", it) else "نثرخجسح"[it.dayOfWeek.ordinal].toString() }, Modifier.weight(1f), color = g.soft, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
@@ -362,20 +362,20 @@ fun ControlPage(store: Store, onClose: () -> Unit) {
             // While the phone chooses for itself it would take the hand off this again.
             Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
             Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, (it.pow(2.2f) * 255).roundToInt().coerceIn(1, 255))
-        } else Allow(store.tr("السطوع من هون", "Brightness from here"), store.tr("بدو إذن «تعديل إعدادات النظام»، وبيستعمله للسطوع بس.", "It needs “modify system settings”, and uses it for nothing else."), store.tr("السماح", "Allow")) {
+        } else Allow(store.tr("السطوع من هنا", "Brightness from here"), store.tr("يحتاج إلى إذن «تعديل إعدادات النظام»، ويستعمله للسطوع فقط.", "It needs “modify system settings”, and uses it for nothing else."), store.tr("السماح", "Allow")) {
             go(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${context.packageName}")))
         }
         Row(Modifier.fillMaxWidth().padding(top = 2.dp), Arrangement.SpaceBetween) {
             if (lamp != null) Switchy("lamp", store.tr("الكشاف", "Torch"), lit) { runCatching { camera.setTorchMode(lamp, !lit) } }
             Switchy(when (ring) { AudioManager.RINGER_MODE_VIBRATE -> "VIBRATE"; AudioManager.RINGER_MODE_SILENT -> "SILENT"; else -> "NOTIFY" },
-                when (ring) { AudioManager.RINGER_MODE_VIBRATE -> store.tr("هزاز", "Vibrate"); AudioManager.RINGER_MODE_SILENT -> store.tr("صامت", "Silent"); else -> store.tr("رنين", "Ring") }, ring != AudioManager.RINGER_MODE_NORMAL) {
+                when (ring) { AudioManager.RINGER_MODE_VIBRATE -> store.tr("اهتزاز", "Vibrate"); AudioManager.RINGER_MODE_SILENT -> store.tr("صامت", "Silent"); else -> store.tr("رنين", "Ring") }, ring != AudioManager.RINGER_MODE_NORMAL) {
                 runCatching { audio.ringerMode = if (ring == AudioManager.RINGER_MODE_NORMAL) AudioManager.RINGER_MODE_VIBRATE else AudioManager.RINGER_MODE_NORMAL }; beat++
             }
             Switchy("ISHA", store.tr("عدم الإزعاج", "Quiet"), still) {
                 if (!quiet.isNotificationPolicyAccessGranted) go(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
                 else { quiet.setInterruptionFilter(if (still) NotificationManager.INTERRUPTION_FILTER_ALL else NotificationManager.INTERRUPTION_FILTER_PRIORITY); beat++ }
             }
-            Switchy("wifi", store.tr("الواي فاي", "Wi-Fi"), false) { go(Intent(Settings.Panel.ACTION_WIFI)) }
+            Switchy("wifi", store.tr("واي فاي", "Wi-Fi"), false) { go(Intent(Settings.Panel.ACTION_WIFI)) }
             Switchy("bluetooth", store.tr("بلوتوث", "Bluetooth"), false) { go(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
         }
     }
@@ -447,16 +447,16 @@ fun ShelfPage(store: Store, tallest: Dp, onClose: () -> Unit) {
     var said by remember { mutableStateOf("") }
     LaunchedEffect(said) { if (said.isNotEmpty()) { delay(3500); said = "" } }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-        Head("shelf", store.tr("الرف", "Shelf"), said.ifEmpty { if (all.isEmpty()) "" else store.tr("المس نص لتنسخه", "Touch one to copy it") }) {
-            Key(store.tr("حط المنسوخ", "Put copied"), true) {
+        Head("shelf", store.tr("الرف", "Shelf"), said.ifEmpty { if (all.isEmpty()) "" else store.tr("المس نصًا لنسخه", "Touch one to copy it") }) {
+            Key(store.tr("ضع المنسوخ", "Put copied"), true) {
                 // Only now, and only because somebody asked: Android shows a note of it as well.
                 val clip = board.primaryClip
                 val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim().orEmpty().take(4000)
                 val secret = clip?.description?.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true
-                said = when { secret -> store.tr("هاي كلمة سر، ما بحفظها", "That is a password; not kept"); text.isEmpty() -> store.tr("ما في نص منسوخ", "No text was copied"); else -> { Everyday.put(store, text); store.tr("انحط عالرف", "Kept") } }
+                said = when { secret -> store.tr("هذه كلمة سر، ولن أحفظها", "That is a password; not kept"); text.isEmpty() -> store.tr("لا يوجد نص منسوخ", "No text was copied"); else -> { Everyday.put(store, text); store.tr("وُضع على الرف", "Kept") } }
             }
         }
-        if (all.isEmpty()) Text(store.tr("انسخ أي نص، وبعدها حطه هون لترجعله وقت ما بدك. بيضل على تلفونك.", "Copy some text, then put it here to come back to it. It stays on your phone."), Modifier.fillMaxWidth().padding(vertical = 14.dp), color = g.soft, fontSize = 15.sp, lineHeight = 23.sp, textAlign = TextAlign.Center)
+        if (all.isEmpty()) Text(store.tr("انسخ أي نص، ثم ضعه هنا لتعود إليه متى شئت. يبقى على هاتفك.", "Copy some text, then put it here to come back to it. It stays on your phone."), Modifier.fillMaxWidth().padding(vertical = 14.dp), color = g.soft, fontSize = 15.sp, lineHeight = 23.sp, textAlign = TextAlign.Center)
         else LazyColumn(Modifier.fillMaxWidth().heightIn(max = tallest).clip(RoundedCornerShape(18.dp)), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             items(all, { it }) { t ->
                 Item(Modifier.animateItem(), store.tr("احذف", "Delete"), { Everyday.take(store, t) }, { board.setPrimaryClip(ClipData.newPlainText("", t)); onClose() }) {

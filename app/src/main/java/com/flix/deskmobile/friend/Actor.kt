@@ -46,8 +46,8 @@ interface Stage {
 
 /** What it may do by itself, each with its setting, and the names of that. */
 val FRIEND_DOES = listOf(
-    Triple("walk", "يتمشى", "Walk about"), Triple("sleep", "ينام", "Sleep"), Triple("dream", "يحلم", "Dream"), Triple("dance", "يرقص مع الموسيقى", "Dance to music"),
-    Triple("think", "يفكر ويتمنى", "Think and wish"), Triple("paper", "يلعب بالورق", "Play with paper"), Triple("tricks", "حركات وشقلبات", "Tricks and flips"),
+    Triple("walk", "يتمشّى", "Walk about"), Triple("sleep", "ينام", "Sleep"), Triple("dream", "يحلم", "Dream"), Triple("dance", "يرقص مع الموسيقى", "Dance to music"),
+    Triple("think", "يفكّر ويتمنّى", "Think and wish"), Triple("paper", "يلعب بالورق", "Play with paper"), Triple("tricks", "حركات وشقلبات", "Tricks and flips"),
 )
 
 /**

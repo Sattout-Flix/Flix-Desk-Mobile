@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M0,0h108v108h-108z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="54" android:startY="18" android:endX="54" android:endY="90" android:startColor="#FF1E212E" android:endColor="#FF14161B" /></aapt:attr></path>
-    <group android:pivotX="54" android:pivotY="79.2" android:scaleY="0.88">
-        <path android:pathData="M0,-20h108v140h-108z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="54" android:centerY="79.2" android:gradientRadius="49.5"><item android:offset="0" android:color="#99FF7A00" /><item android:offset="0.17" android:color="#8AFF7A00" /><item android:offset="0.32" android:color="#70FF7A00" /><item android:offset="0.53" android:color="#45FF7A00" /><item android:offset="0.65" android:color="#30FF7A00" /><item android:offset="0.79" android:color="#11FF7A00" /><item android:offset="0.93" android:color="#04FF7A00" /><item android:offset="1" android:color="#00FF7A00" /></gradient></aapt:attr></path>
-    </group>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="768" android:viewportHeight="768">
+    <path android:pathData="M0,0h768v768h-768z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="128" android:startY="128" android:endX="640" android:endY="640"><item android:offset="0" android:color="#FFFF9F43"/><item android:offset="1" android:color="#FFE2480F"/></gradient></aapt:attr></path>
+    <path android:pathData="M170,384a214,214 0,1 1,428,0a214,214 0,1 1,-428,0z" android:fillColor="#14FFFFFF"/>
 </vector>

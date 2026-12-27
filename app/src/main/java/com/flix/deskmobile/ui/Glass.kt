@@ -246,7 +246,7 @@ fun Colors(store: Store, value: Int, onPick: (Int) -> Unit) {
     var hue by remember(value) { mutableFloatStateOf(FloatArray(3).also { android.graphics.Color.colorToHSV(value, it) }[0]) }
     fun shade(h: Float) = android.graphics.Color.HSVToColor(floatArrayOf(h, 0.85f, 0.95f))
     Spacer(Modifier.height(14.dp))
-    Text(store.tr("أو اسحب لأي لون تاني", "Or slide to any other colour"), fontSize = 15.sp, color = g.soft)
+    Text(store.tr("أو اسحب لأي لون آخر", "Or slide to any other colour"), fontSize = 15.sp, color = g.soft)
     val hues = List(13) { Color(shade(it * 30f % 360)) }
         .let { if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) it.reversed() else it }
 

@@ -135,7 +135,7 @@ object Everyday {
         if (dry && due.isEmpty()) {
             s.prefs.edit().putLong("water_at", now).apply()
             // In Notchi it is enough to see it; a sound is only for a phone nobody is looking at.
-            if (NotchFeeds.live?.tell(NotchEvent.Water(drunk(s), goal(s))) != true) notify(c, s, 219, s.tr("وقت كاسة ماء", "Time for a glass of water"), s.tr("شربت ${drunk(s)} من ${goal(s)} مل", "${drunk(s)} of ${goal(s)} ml so far"))
+            if (NotchFeeds.live?.tell(NotchEvent.Water(drunk(s), goal(s))) != true) notify(c, s, 219, s.tr("حان وقت كأس الماء", "Time for a glass of water"), s.tr("شربت ${drunk(s)} من ${goal(s)} مل", "${drunk(s)} of ${goal(s)} ml so far"))
         }
         if (due.isEmpty()) schedule(c) else store(s, later + due.filter { it.every > 0 }.map { r -> val step = r.every * MINUTE; r.copy(at = r.at + ((now - r.at).coerceAtLeast(0) / step + 1) * step) })
     }

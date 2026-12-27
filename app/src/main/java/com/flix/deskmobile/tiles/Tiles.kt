@@ -24,7 +24,7 @@ class MuteTile : TileService() {
         qsTile?.apply {
             state = if (s.bool("muted", false)) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
             label = s.tr("كتم الأذان", "Mute adhan")
-            subtitle = if (state == Tile.STATE_ACTIVE) s.tr("مكتوم", "Muted") else s.tr("مو مكتوم", "Not muted")
+            subtitle = if (state == Tile.STATE_ACTIVE) s.tr("مكتوم", "Muted") else s.tr("غير مكتوم", "Not muted")
             updateTile()
         }
     }

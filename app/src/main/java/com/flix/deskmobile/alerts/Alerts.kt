@@ -12,11 +12,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
+import android.app.KeyguardManager
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -36,6 +34,7 @@ import com.flix.deskmobile.MainActivity
 import com.flix.deskmobile.R
 import com.flix.deskmobile.Sayings
 import com.flix.deskmobile.Store
+import com.flix.deskmobile.quran.Khatma
 import com.flix.deskmobile.prayer.Prayer
 import com.flix.deskmobile.ui.AdhanActivity
 import com.flix.deskmobile.widgets.Widgets
@@ -130,7 +129,6 @@ object Alerts {
             }
             if (s.bool("adhkar_morning", false)) set(base + 12, times[Prayer.FAJR.ordinal].plusMinutes(20), ADHKAR, "morning")
             if (s.bool("adhkar_evening", false)) set(base + 13, times[Prayer.ASR.ordinal].plusMinutes(20), ADHKAR, "evening")
-            if (s.bool("wird_on", false)) set(base + 14, date.atTime(s.int("wird_hour", 20), 0).atZone(now.zone), WIRD)
             // Right after midnight: new dates on the widgets and the next days' alarms.
             set(base + 15, date.plusDays(1).atStartOfDay(now.zone).plusMinutes(1), TICK)
         }
@@ -143,12 +141,20 @@ object Alerts {
             s.prefs.edit().putLong("saying_at", next).apply()
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pending(c, 90, SAYING))
         }
+        if (s.bool("wird_on", false)) {
+            // The next of its hours; once today's pages are read, the first of tomorrow.
+            val rest = Khatma(s).let { it.done || it.on && it.left == 0 }
+            val at = (0L..1L).flatMap { d -> Khatma.hours(s).map { now.toLocalDate().plusDays(d).atTime(it, 0).atZone(now.zone) } }
+                .first { it > now && !(rest && it.toLocalDate() == now.toLocalDate()) }
+            set(92, at, WIRD)
+        }
         // So the "next prayer" widget moves on even when this prayer is silent.
         set(91, s.next().second.plusSeconds(30), TICK)
         com.flix.deskmobile.notch.NotchService.sync(c)
         com.flix.deskmobile.notch.Everyday.schedule(c)
         com.flix.deskmobile.friend.FriendService.sync(c)
         com.flix.deskmobile.Updates.plan(s)
+        com.flix.deskmobile.prayer.Sources.plan(s)
         refresh(c)
     }
 
@@ -176,7 +182,7 @@ object Alerts {
                 // The clock was set back a little: this one has rung already.
                 if (s.prefs.getLong("rang_$what", 0) == at) return
                 s.prefs.edit().putLong("rang_$what", at).commit()
-                val title = if (p == Prayer.SUNRISE) s.tr("طلعت الشمس", "Sunrise")
+                val title = if (p == Prayer.SUNRISE) s.tr("أشرقت الشمس", "Sunrise")
                 else s.tr("حان وقت صلاة ", "Time for ") + s.name(p)
                 val city = s.city.let { s.tr(it.ar, it.en) }
                 if (!s.bool("muted", false) && (s.alert(p) == Alert.VIBRATE || s.alert(p) == Alert.ADHAN && p != Prayer.SUNRISE)) {
@@ -187,13 +193,17 @@ object Alerts {
                 }
             }
             BEFORE -> if (!late) show(c, 2, builder(c, BEFORE,
-                s.tr("باقي ${s.before} دقيقة على صلاة ", "${s.before} minutes until ") + s.name(Prayer.valueOf(what)),
+                s.tr("بقي ${s.before} دقيقة على صلاة ", "${s.before} minutes until ") + s.name(Prayer.valueOf(what)),
                 s.city.let { s.tr(it.ar, it.en) }).build())
             ADHKAR -> if (!late) show(c, 4, builder(c, ADHKAR,
                 if (what == "morning") s.tr("أذكار الصباح", "Morning adhkar") else s.tr("أذكار المساء", "Evening adhkar"),
                 s.tr("المس للبدء", "Tap to start"), "adhkar_$what").build())
-            WIRD -> if (!late) show(c, 5, builder(c, ADHKAR, s.tr("ورد القرآن", "Quran portion"),
-                s.tr("وقت ورد اليوم", "Time for today's portion"), "quran").build())
+            WIRD -> if (!late) Khatma(s).let { k ->
+                if (k.done || k.on && k.left == 0) return
+                show(c, 5, builder(c, ADHKAR, s.tr("ورد القرآن", "Quran portion"),
+                    if (!k.on) s.tr("وقت ورد اليوم", "Time for today's portion")
+                    else s.tr("بقي من ورد اليوم: ${k.left} من ${k.rate} صفحة. توقفت عند الصفحة ${k.page}.", "Left today: ${k.left} of ${k.rate} pages. You stopped on page ${k.page}."), if (k.on) "wird" else "quran").build())
+            }
             SAYING -> {
                 s.prefs.edit().putLong("saying_at", 0).apply()
                 newSaying(c, notify = true)
@@ -219,6 +229,9 @@ object Alerts {
         else -> null
     }?.takeIf { it.exists() }
 
+    /** When the adhan fills the screen: 0 always, 1 only over the lock screen, 2 never, the notification is enough. */
+    fun screenWhen(s: Store) = s.int("adhan_show", if (s.bool("adhan_screen", true)) 0 else 2)
+
     /** Quiet steps feel even to the ear when the strength goes with the square. */
     fun strength(percent: Int) = (percent / 100f).let { it * it }
 
@@ -233,6 +246,7 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.getStringExtra("kind") == REFRESH) return Alerts.refresh(Store(context).context)
         Alerts.fire(context, intent.getStringExtra("kind") ?: return, intent.getStringExtra("what") ?: "", intent.getLongExtra("at", 0))
+        com.flix.deskmobile.prayer.Travel.look(context, false)
         Alerts.schedule(context)
     }
 }
@@ -240,6 +254,7 @@ class AlarmReceiver : BroadcastReceiver() {
 /** Restart, clock or time zone change, app update. */
 class SystemReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        com.flix.deskmobile.prayer.Travel.look(context, false)
         Alerts.schedule(context)
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) com.flix.deskmobile.Updates.arrived(Store(context))
     }
@@ -250,30 +265,28 @@ class AdhanService : Service() {
     companion object {
         /** Watched by the adhan screen. */
         val sounding = androidx.compose.runtime.mutableStateOf(false)
+
+        /** Whose adhan it is, for Notchi; null for a test. */
+        val playing = androidx.compose.runtime.mutableStateOf<Prayer?>(null)
+
+        /** Where it comes from while headphones are on, as "adhan_out". */
+        const val EARS = 0
+        const val BOTH = 1
+        const val PHONE = 2
+        private val HEADPHONES = setOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_HEARING_AID)
     }
 
     private var player: MediaPlayer? = null
+    private var out = EARS
     private var title = ""
     private var city = ""
     private var gain = 1f
     private var awake: PowerManager.WakeLock? = null
     private val vibrator by lazy { getSystemService(VibratorManager::class.java).defaultVibrator }
-    private val sensors by lazy { getSystemService(SensorManager::class.java) }
 
-    /** Turning the phone onto its face stops the adhan. One that already lay so has to be picked up first. */
-    private val flip = object : SensorEventListener {
-        private var up = false
-        private var since = 0L
-        fun reset() { up = false; since = 0 }
-        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
-        override fun onSensorChanged(e: SensorEvent) {
-            val z = e.values[2]
-            if (z > -5f) up = true
-            if (!up || z > -8.3f) { since = 0; return }
-            // Held for a moment, so a shake is not taken for it.
-            if (since == 0L) since = e.timestamp else if (e.timestamp - since > 500_000_000) { Log.i("FlixAdhan", "turned over"); finish() }
-        }
-    }
+    private var second: MediaPlayer? = null
+    private val flip by lazy { Flip(this) { Log.i("FlixAdhan", "turned over"); finish() } }
     private val handler = Handler(Looper.getMainLooper())
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val sound = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
@@ -300,7 +313,15 @@ class AdhanService : Service() {
         val stop = PendingIntent.getService(this, 0, Intent(this, AdhanService::class.java).setAction("stop"), PendingIntent.FLAG_IMMUTABLE)
         // A test opens its screen itself; a pop-up would only cover it.
         val test = intent?.getBooleanExtra("test", false) == true
-        val n = Alerts.builder(this, if (test) BEFORE else "adhan", title, city)
+        val shown = if (test || prayer == null || prayer == Prayer.SUNRISE) 2 else Alerts.screenWhen(s)
+        val inUse = getSystemService(PowerManager::class.java).isInteractive && !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        val call = audio.mode != AudioManager.MODE_NORMAL
+        // While the phone is in use Android turns the full screen into a small pop-up. With the permission to appear on
+        // top the app may open its screen itself; the pop-up would then only cover it.
+        val direct = shown == 0 && inUse && !call && android.provider.Settings.canDrawOverlays(this)
+        // Notchi says it, with a button to stop it; a pop-up on top of that would be the same thing twice.
+        val notch = inUse && prayer != null && com.flix.deskmobile.notch.NotchService.seen && com.flix.deskmobile.notch.NotchPage.PRAYER.on(s) && s.bool("notch_adhan", true) && com.flix.deskmobile.notch.notchPrayer(s, prayer)
+        val n = Alerts.builder(this, if (test || direct || notch) BEFORE else "adhan", title, city)
             .setDeleteIntent(stop)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             .setCategory(Notification.CATEGORY_ALARM)
@@ -311,15 +332,17 @@ class AdhanService : Service() {
                 if (prayer != null && prayer != Prayer.SUNRISE) {
                     val screen = PendingIntent.getActivity(this@AdhanService, 77, AdhanActivity.intent(this@AdhanService, prayer), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                     setContentIntent(screen)
-                    if (s.bool("adhan_screen", true) && !test) setFullScreenIntent(screen, true)
+                    if (!direct && !call && (shown == 0 || shown == 1 && !inUse)) setFullScreenIntent(screen, true)
                 }
             }.build()
         // The "ten minutes left" notice and the last prayer's have done their work.
         getSystemService(NotificationManager::class.java).run { cancel(1); cancel(2) }
         startForeground(10, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
 
+        if (direct) runCatching { startActivity(AdhanActivity.intent(this, prayer!!)) }.onFailure { Log.w("FlixAdhan", "no screen", it) }
+
         // In the middle of a call only the notice comes.
-        if (audio.mode != AudioManager.MODE_NORMAL) { finish(); return START_NOT_STICKY }
+        if (call) { finish(); return START_NOT_STICKY }
         quiet()
         awake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "flix:adhan").apply { acquire(15 * 60_000) }
         if (prayer != null && s.alert(prayer) == Alert.VIBRATE) {
@@ -332,30 +355,36 @@ class AdhanService : Service() {
         } else {
             audio.requestAudioFocus(focus)
             gain = Alerts.strength(s.volume(prayer))
+            out = s.int("adhan_out", EARS)
             val choice = Alerts.adhanChoice(s, prayer)
             sounding.value = play(choice) || play("1")
             if (!sounding.value) { finish(); return START_NOT_STICKY }
             if (choice == "tone") handler.postDelayed({ finish() }, 30_000)
         }
-        if (s.bool("flip_stop", true)) {
-            flip.reset()
-            sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensors.registerListener(flip, it, SensorManager.SENSOR_DELAY_UI, handler) }
-        }
+        playing.value = prayer.takeIf { !test }
+        if (s.bool("flip_stop", true)) flip.start()
         return START_NOT_STICKY
     }
 
     /** Ends whatever is sounding, vibrating or listening. */
     private fun quiet() {
-        sensors.unregisterListener(flip)
+        playing.value = null
+        flip.stop()
         vibrator.cancel()
         player?.release()
         player = null
+        second?.release()
+        second = null
         awake?.let { if (it.isHeld) it.release() }
         awake = null
     }
 
     private fun play(choice: String): Boolean {
         player?.release()
+        second?.release()
+        second = null
+        // As an alarm it would come from the phone alone, whatever one wears: so the headphones are named.
+        val ears = if (out == PHONE) null else audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).lastOrNull { it.type in HEADPHONES }
         val made = MediaPlayer()
         player = made
         return runCatching {
@@ -365,11 +394,40 @@ class AdhanService : Service() {
             made.setOnCompletionListener { Log.i("FlixAdhan", "finished at ${it.currentPosition}ms"); finish() }
             // A file that breaks on the way gives its place to the first recording.
             made.setOnErrorListener { _, what, extra -> Log.e("FlixAdhan", "error $what $extra"); if (choice == "1" || !play("1")) finish(); true }
+            val taken = ears != null && made.setPreferredDevice(ears)
+            made.prepare()
+            if (taken) rise(made, gain * besideMusic(ears!!.type)) else made.setVolume(gain, gain)
+            made.start()
+            if (taken && out == BOTH) also(choice)
+            Log.i("FlixAdhan", "playing $choice at ${(gain * 100).toInt()}%: ${made.duration}ms" + if (ears != null) ", headphones ${ears.type} $taken" else "")
+        }.onFailure { Log.e("FlixAdhan", "cannot play $choice", it) }.isSuccess
+    }
+
+    /** The same from the phone itself. Should it fail, the headphones still have it. */
+    private fun also(choice: String) {
+        val phone = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER } ?: return
+        val made = MediaPlayer()
+        second = made
+        runCatching {
+            made.setAudioAttributes(sound)
+            made.setDataSource(this, Alerts.adhanUri(this, choice))
+            made.setPreferredDevice(phone)
             made.setVolume(gain, gain)
             made.prepare()
             made.start()
-            Log.i("FlixAdhan", "playing $choice at ${(gain * 100).toInt()}%: ${made.duration}ms")
-        }.onFailure { Log.e("FlixAdhan", "cannot play $choice", it) }.isSuccess
+        }.onFailure { Log.w("FlixAdhan", "phone too: no", it) }
+    }
+
+    /** The alarm's volume is made for a room. In the ears it is brought to that of the music there, but never to nothing. */
+    private fun besideMusic(type: Int) = runCatching {
+        fun db(stream: Int) = audio.getStreamVolumeDb(stream, audio.getStreamVolume(stream), type)
+        Math.pow(10.0, (db(AudioManager.STREAM_MUSIC) - db(AudioManager.STREAM_ALARM)) / 20.0).toFloat()
+    }.getOrDefault(0.35f).let { if (it.isNaN()) 0.35f else it.coerceIn(0.08f, 1f) }
+
+    /** Nobody wants it in the ear all at once. */
+    private fun rise(p: MediaPlayer, to: Float) {
+        p.setVolume(to * 0.15f, to * 0.15f)
+        for (k in 1..12) handler.postDelayed({ if (player === p) (to * (0.15f + 0.85f * k / 12)).let { v -> p.setVolume(v, v) } }, k * 250L)
     }
 
     /** The sound is over: a quiet notice stays behind. A new one, or the next adhan could not open its screen. */

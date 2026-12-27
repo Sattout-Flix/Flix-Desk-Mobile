@@ -89,15 +89,15 @@ fun clockOf(ms: Long, up: Boolean = false): String {
 }
 
 fun minutesText(store: Store, n: Long) = store.tr(
-    when (n) { 1L -> "دقيقة"; 2L -> "دقيقتين"; in 3..10 -> "$n دقايق"; else -> "$n دقيقة" }, if (n == 1L) "1 minute" else "$n minutes",
+    when (n) { 1L -> "دقيقة"; 2L -> "دقيقتان"; in 3..10 -> "$n دقائق"; else -> "$n دقيقة" }, if (n == 1L) "1 minute" else "$n minutes",
 )
 
 fun full(store: Store, p: Power) = when {
-    p.percent >= 100 -> store.tr("ممتلية", "Full")
-    !p.charging -> store.tr("مو عالشاحن", "Not charging")
+    p.percent >= 100 -> store.tr("ممتلئة", "Full")
+    !p.charging -> store.tr("غير موصول بالشاحن", "Not charging")
     p.minutesToFull == null -> ""
-    p.minutesToFull < 60 -> store.tr("بتمتلي بعد ${minutesText(store, p.minutesToFull.toLong())}", "Full in ${minutesText(store, p.minutesToFull.toLong())}")
-    else -> store.tr("بتمتلي بعد ${p.minutesToFull / 60} س ${p.minutesToFull % 60} د", "Full in ${p.minutesToFull / 60} h ${p.minutesToFull % 60} min")
+    p.minutesToFull < 60 -> store.tr("تمتلئ بعد ${minutesText(store, p.minutesToFull.toLong())}", "Full in ${minutesText(store, p.minutesToFull.toLong())}")
+    else -> store.tr("تمتلئ بعد ${p.minutesToFull / 60} س ${p.minutesToFull % 60} د", "Full in ${p.minutesToFull / 60} h ${p.minutesToFull % 60} min")
 }
 
 /** What is left of a timer, moving on at each whole second and standing still while paused. */
@@ -309,7 +309,7 @@ fun Quiet(name: String, title: String, sub: String, key: String? = null, onKey: 
 @Composable
 private fun NoHearing(store: Store, name: String, title: String, onClose: () -> Unit) {
     val context = LocalContext.current
-    Quiet(name, title, store.tr("بدو إذن «الوصول للإشعارات». اللي بينقرا بيضل على التلفون.", "It needs “notification access”. What it reads stays on the phone."), store.tr("السماح", "Allow")) { askHearing(context); onClose() }
+    Quiet(name, title, store.tr("يحتاج إلى إذن «الوصول للإشعارات». ما يُقرأ يبقى على الهاتف.", "It needs “notification access”. What it reads stays on the phone."), store.tr("السماح", "Allow")) { askHearing(context); onClose() }
 }
 
 // ---------- Music ----------
@@ -318,8 +318,8 @@ private fun NoHearing(store: Store, name: String, title: String, onClose: () -> 
 fun MusicPage(store: Store, song: Song?, actions: NotchActions, onClose: () -> Unit = {}) {
     val g = LocalGlass.current
     if (song == null) {
-        if (heard()) Quiet("music", store.tr("ما في شي شغّال", "Nothing is playing"), store.tr("شغّل أغنية أو تلاوة من أي تطبيق وبتطلع هون.", "Play something in any app and it shows up here."))
-        else NoHearing(store, "music", store.tr("حتى تطلع الموسيقى هون", "To show your music here"), onClose)
+        if (heard()) Quiet("music", store.tr("لا شيء يعمل", "Nothing is playing"), store.tr("شغّل أغنية أو تلاوة من أي تطبيق لتظهر هنا.", "Play something in any app and it shows up here."))
+        else NoHearing(store, "music", store.tr("لتظهر الموسيقى هنا", "To show your music here"), onClose)
         return
     }
     Column(Modifier.fillMaxWidth()) {
@@ -335,7 +335,7 @@ fun MusicPage(store: Store, song: Song?, actions: NotchActions, onClose: () -> U
             if (song.length > 0) { Spacer(Modifier.height(6.dp)); Position(store, song, actions) } else Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                 Press("previous", store.tr("السابقة", "Previous"), on = song.canPrevious) { actions.previous() }
-                Press(if (song.playing) "pause" else "play", if (song.playing) store.tr("وقّف شوي", "Pause") else store.tr("تشغيل", "Play"), 66.dp, true) { actions.playPause() }
+                Press(if (song.playing) "pause" else "play", if (song.playing) store.tr("إيقاف مؤقت", "Pause") else store.tr("تشغيل", "Play"), 66.dp, true) { actions.playPause() }
                 Press("next", store.tr("التالية", "Next"), on = song.canNext) { actions.next() }
             }
         }
@@ -354,7 +354,7 @@ private fun Position(store: Store, song: Song, actions: NotchActions) {
     LaunchedEffect(touching, song.at) { if (!touching && held != null) { delay(700); held = null } }
     val part = held ?: (place.toFloat() / song.length)
     val thick = animateFloatAsState(if (touching) 1f else 0f, spring(1f, 700f), label = "thick")
-    val label = store.tr("مكان الأغنية", "Position")
+    val label = store.tr("موضع الأغنية", "Position")
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         val wide = with(LocalDensity.current) { 15.sp.toDp() } * if (song.length >= 3600_000) 4.1f else 2.8f
         Text(clockOf((part * song.length).toLong()), Modifier.width(wide).clearAndSetSemantics { }, color = g.soft, fontSize = 15.sp, maxLines = 1)
@@ -415,12 +415,12 @@ fun TimerPage(store: Store, timer: Countdown?, ringing: Boolean, actions: NotchA
             Badge("timer", g.accentText, 84.dp)
             Column(Modifier.weight(1f), Arrangement.spacedBy(12.dp)) {
                 val at = store.int("focus_at", -1)
-                Text(if (at < 0) store.tr("خلص الوقت", "Time is up") else if (at % 2 == 0) store.tr("خلصت جولة التركيز", "Focus is over") else store.tr("خلصت الراحة", "The break is over"), fontSize = if (at < 0) 24.sp else 20.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
-                if (at < 0) Key(store.tr("وقّف", "Stop"), true, Modifier.fillMaxWidth().heightIn(min = 60.dp)) { actions.stopTimer() }
+                Text(if (at < 0) store.tr("انتهى الوقت", "Time is up") else if (at % 2 == 0) store.tr("انتهت جولة التركيز", "Focus is over") else store.tr("انتهت الراحة", "The break is over"), fontSize = if (at < 0) 24.sp else 20.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
+                if (at < 0) Key(store.tr("إيقاف", "Stop"), true, Modifier.fillMaxWidth().heightIn(min = 60.dp)) { actions.stopTimer() }
                 else {
                     val next = (at + 1) % ROUNDS
                     Key(minutesText(store, focusMinutes(store, next).toLong()).let { if (next % 2 == 0) store.tr("تركيز $it", "Focus $it") else store.tr("راحة $it", "Break $it") }, true, Modifier.fillMaxWidth().heightIn(min = 54.dp)) { store.set("focus_at", next); actions.startTimer(focusMinutes(store, next) * 60_000L) }
-                    Key(store.tr("بيكفي", "Enough"), false, Modifier.fillMaxWidth()) { store.set("focus_at", -1); actions.stopTimer() }
+                    Key(store.tr("يكفي", "Enough"), false, Modifier.fillMaxWidth()) { store.set("focus_at", -1); actions.stopTimer() }
                 }
             }
         }
@@ -436,18 +436,18 @@ fun TimerPage(store: Store, timer: Countdown?, ringing: Boolean, actions: NotchA
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     val digits = clockOf(left, up = true)
                     Text(digits, fontSize = with(LocalDensity.current) { (if (digits.length > 5) 29.dp else 40.dp).toSp() }, fontWeight = FontWeight.Medium, maxLines = 1)
-                    Text(if (timer.left != null) store.tr("موقّف", "Paused") else if (round >= 0) focusName(store, round) else store.tr("من ${minutesText(store, (timer.length + 59_999) / 60_000)}", "of ${minutesText(store, (timer.length + 59_999) / 60_000)}"), color = g.soft, fontSize = with(LocalDensity.current) { minOf(15.sp.toDp(), 21.dp).toSp() }, maxLines = 1)
+                    Text(if (timer.left != null) store.tr("متوقف", "Paused") else if (round >= 0) focusName(store, round) else store.tr("من ${minutesText(store, (timer.length + 59_999) / 60_000)}", "of ${minutesText(store, (timer.length + 59_999) / 60_000)}"), color = g.soft, fontSize = with(LocalDensity.current) { minOf(15.sp.toDp(), 21.dp).toSp() }, maxLines = 1)
                 }
             }
-            if (timer.left == null) Press("pause", store.tr("وقّف شوي", "Pause"), 56.dp, true) { actions.pauseTimer() }
-            else Press("play", store.tr("كمّل", "Resume"), 56.dp, true) { actions.resumeTimer() }
+            if (timer.left == null) Press("pause", store.tr("إيقاف مؤقت", "Pause"), 56.dp, true) { actions.pauseTimer() }
+            else Press("play", store.tr("متابعة", "Resume"), 56.dp, true) { actions.resumeTimer() }
         }
         return
     }
     fun start(minutes: Int, round: Int = -1) { store.set("focus_at", round); actions.startTimer(minutes * 60_000L) }
     var own by remember { mutableIntStateOf(store.int("notch_minutes", 20)) }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
-        Head("timer", store.tr("مؤقت", "Timer"), store.tr("المس مدة وبيبلّش", "Tap one to start"))
+        Head("timer", store.tr("مؤقت", "Timer"), store.tr("المس مدة ليبدأ", "Tap one to start"))
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(7.dp)) {
             listOf(1, 3, 5, 10, 15, 30).forEach { n ->
                 val label = minutesText(store, n.toLong())
@@ -466,11 +466,11 @@ fun TimerPage(store: Store, timer: Countdown?, ringing: Boolean, actions: NotchA
                 Text("$own", fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                 Text(store.tr("دقيقة", "minutes"), color = g.soft, fontSize = 15.sp, lineHeight = 20.sp, maxLines = 1)
             }
-            Held("plus", store.tr("أكتر", "More")) { put(own + 1) }
+            Held("plus", store.tr("أكثر", "More")) { put(own + 1) }
             Spacer(Modifier.width(8.dp))
             Key(store.tr("ابدأ", "Start"), true, Modifier.widthIn(min = 100.dp)) { start(own) }
         }
-        Key(minutesText(store, focusMinutes(store, 0).toLong()).let { store.tr("تركيز $it وبعده راحة", "Focus $it, then a break") }, false, Modifier.fillMaxWidth()) { start(focusMinutes(store, 0), 0) }
+        Key(minutesText(store, focusMinutes(store, 0).toLong()).let { store.tr("تركيز $it ثم راحة", "Focus $it, then a break") }, false, Modifier.fillMaxWidth()) { start(focusMinutes(store, 0), 0) }
     }
 }
 
@@ -514,14 +514,14 @@ private fun androidx.compose.ui.semantics.SemanticsPropertyReceiver.onClickActio
 @Composable
 fun PrayerPage(store: Store, next: NextPrayer?, onOpen: (String) -> Unit) {
     if (next == null) {
-        Quiet("mosque", store.tr("اختار مدينتك أول", "Choose your city first"), store.tr("وبيطلع هون وقت الصلاة الجاية وقديش باقي.", "Then the next prayer and the time left show up here."), store.tr("اختار المدينة", "Choose a city")) { onOpen("settings") }
+        Quiet("mosque", store.tr("اختر مدينتك أولًا", "Choose your city first"), store.tr("ليظهر هنا وقت الصلاة القادمة وكم بقي.", "Then the next prayer and the time left show up here."), store.tr("اختر المدينة", "Choose a city")) { onOpen("settings") }
         return
     }
     val left by produceState(Duration.between(store.now(), next.at), next) { while (true) { delay(1000 - System.currentTimeMillis() % 1000); value = Duration.between(store.now(), next.at) } }
     val large = LocalDensity.current.fontScale > 1.4f
     val open = store.tr("افتح التطبيق", "Open the app")
     @Composable fun Left(modifier: Modifier) = Text(
-        if (left.isNegative) store.tr("حان الوقت", "It is time") else clockOf(left.toMillis()).let { store.tr("باقي $it", "in $it") },
+        if (left.isNegative) store.tr("حان الوقت", "It is time") else clockOf(left.toMillis()).let { store.tr("بقي $it", "in $it") },
         modifier.clip(CircleShape).background(Color(0xFF0B1B33).copy(alpha = 0.60f)).border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape).padding(horizontal = 13.dp, vertical = 6.dp),
         color = Color.White, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1,
     )
@@ -531,7 +531,7 @@ fun PrayerPage(store: Store, next: NextPrayer?, onOpen: (String) -> Unit) {
         if (!large) Left(Modifier.align(Alignment.TopEnd).padding(12.dp))
         Column(Modifier.fillMaxWidth().heightIn(min = 168.dp).padding(horizontal = 18.dp, vertical = 14.dp), Arrangement.SpaceBetween) {
             Column {
-                Text(store.tr("الصلاة الجاية", "Next prayer"), color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp)
+                Text(store.tr("الصلاة القادمة", "Next prayer"), color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp)
                 val name = store.name(next.prayer, next.at.toLocalDate())
                 if (store.english) Text(name, color = Color.White, fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold) else Naskh(name, 38, color = Color.White)
                 if (large) Left(Modifier.padding(vertical = 8.dp))
@@ -569,7 +569,7 @@ fun BatteryPage(store: Store, power: Power) {
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("${power.percent}%", fontSize = 48.sp, lineHeight = 56.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-            Text(if (power.charging && power.percent < 100) store.tr("عم يشحن", "Charging") else full(store, power), fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = if (power.charging) g.good else g.text)
+            Text(if (power.charging && power.percent < 100) store.tr("يُشحن الآن", "Charging") else full(store, power), fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = if (power.charging) g.good else g.text)
             if (power.charging && power.percent < 100 && power.minutesToFull != null) Text(full(store, power), color = g.soft, fontSize = 15.sp, lineHeight = 22.sp)
         }
         BatteryArt(power, colour, Modifier.size(158.dp, 82.dp))
@@ -639,8 +639,8 @@ fun NotesPage(store: Store, notes: List<Note>, actions: NotchActions, onClose: (
         if (seen.isNotEmpty()) LazyColumn(Modifier.fillMaxWidth().heightIn(max = tallest).clip(RoundedCornerShape(20.dp)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(seen, { it.key }) { n -> NoteRow(store, n, Modifier.animateItem(), { actions.openNote(n.key); onClose() }) { clear(listOf(n)) } }
         }
-        else if (heard()) Quiet("check", store.tr("ما في إشعارات", "No notifications"), store.tr("كل جديد بيوصلك بيطلع هون.", "Whatever arrives shows up here."))
-        else NoHearing(store, "NOTIFY", store.tr("حتى تطلع إشعاراتك هون", "To show your notifications here"), onClose)
+        else if (heard()) Quiet("check", store.tr("لا توجد إشعارات", "No notifications"), store.tr("كل جديد يصلك يظهر هنا.", "Whatever arrives shows up here."))
+        else NoHearing(store, "NOTIFY", store.tr("لتظهر إشعاراتك هنا", "To show your notifications here"), onClose)
     }
 }
 
@@ -648,7 +648,7 @@ fun NotesPage(store: Store, notes: List<Note>, actions: NotchActions, onClose: (
 private fun ago(store: Store, time: Long): String {
     val m = (System.currentTimeMillis() - time) / 60_000
     return when {
-        m < 1 -> store.tr("هلق", "now")
+        m < 1 -> store.tr("الآن", "now")
         m < 60 -> store.tr("$m د", "$m min")
         m < 1440 -> store.tr("${m / 60} س", "${m / 60} h")
         else -> store.tr("${m / 1440} ي", "${m / 1440} d")

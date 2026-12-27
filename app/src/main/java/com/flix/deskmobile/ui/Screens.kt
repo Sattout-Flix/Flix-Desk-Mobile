@@ -27,11 +27,14 @@ import com.flix.deskmobile.Store
 fun Screen(store: Store, version: Int, page: String, go: (String) -> Unit) {
     // These two draw their sky under the status bar.
     val picture = page == "home" || page.startsWith("adhan")
+    // A page of the Quran has the screen to itself.
+    val reading = page == "wird" || page.startsWith("surah_")
     Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-        Box(Modifier.weight(1f).fillMaxWidth().fade(if (picture) 0.dp else 10.dp, 18.dp).then(if (picture) Modifier else Modifier.statusBarsPadding().padding(horizontal = 14.dp))) {
+        Box(Modifier.weight(1f).fillMaxWidth().then(if (reading) Modifier else Modifier.fade(if (picture) 0.dp else 10.dp, 18.dp)).then(if (picture) Modifier else Modifier.statusBarsPadding().padding(horizontal = 14.dp))) {
             run {
                 when {
                     page == "quran" -> QuranIndex(store, version, go)
+                    page == "wird" -> Reader(store, version, remember { wirdTarget(store) }, go)
                     page.startsWith("surah_") -> Reader(store, version, page.removePrefix("surah_"), go)
                     page == "adhkar" -> Page { AdhkarMenu(store, go) }
                     page.startsWith("adhkar_") -> AdhkarCounter(store, page == "adhkar_morning")
@@ -42,24 +45,26 @@ fun Screen(store: Store, version: Int, page: String, go: (String) -> Unit) {
                     page == "calendar" -> Page { HijriPage(store) }
                     page.startsWith("widgets") -> WidgetSettings(store, version, page.substringAfter('_', ""))
                     page == "settings" -> Page { Settings(store, version, go) }
+                    page == "sources" -> Page { SourcesPage(store, version, go) }
+                    page == "screen" -> Page { AdhanLookPage(store, version) }
                     page == "update" -> Page { UpdatePage(store, version) }
                     page == "look" -> Page { LookPage(store) }
-                    page == "notch" -> NotchSettings(store, version)
+                    page == "notch" -> NotchSettings(store, version, go)
                     page == "friend" -> FriendSettings(store, version)
-                    page.startsWith("adhan") -> AdhanPage(store, version, page.substringAfter('_', ""))
+                    page.startsWith("adhan") -> AdhanPage(store, version, page.substringAfter('_', ""), go)
                     else -> Home(store, version, go)
                 }
             }
         }
         val tab = when {
-            page == "quran" || page.startsWith("surah_") -> "quran"
+            page == "quran" || reading -> "quran"
             page.startsWith("adhkar") -> "adhkar"
-            picture -> "home"
+            picture || page in listOf("screen", "qibla", "tasbih", "imsakiya") -> "home"
             else -> "more"
         }
         val g = LocalGlass.current
         // While typing the room belongs to the results.
-        if (!WindowInsets.isImeVisible) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).glass(g, 30).padding(6.dp)) {
+        if (!WindowInsets.isImeVisible && !reading) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).glass(g, 30).padding(6.dp)) {
             listOf(
                 Triple("home", "mosque", store.tr("الصلاة", "Prayer")), Triple("quran", "quran", store.tr("القرآن", "Quran")),
                 Triple("adhkar", "dua", store.tr("الأذكار", "Adhkar")), Triple("more", "more", store.tr("المزيد", "More")),
@@ -94,7 +99,7 @@ fun NotificationAsk(store: Store) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok = it }
     if (ok) return
     Card(lit = true) {
-        Text(store.tr("حتى يوصلك الأذان والتذكير، التطبيق بدو إذن الإشعارات.", "To deliver the adhan and reminders, the app needs the notification permission."), fontSize = 17.sp)
+        Text(store.tr("ليصلك الأذان والتذكير يحتاج التطبيق إلى إذن الإشعارات.", "To deliver the adhan and reminders, the app needs the notification permission."), fontSize = 17.sp)
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Chip(store.tr("السماح", "Allow"), true) { ask.launch(Manifest.permission.POST_NOTIFICATIONS) }

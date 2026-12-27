@@ -1,0 +1,5 @@
+Quran text and page data
+
+The text of the Quran and the first verse of each page of the Medina mushaf come from the Tanzil Project, https://tanzil.net
+Quran metadata, version 1.0, copyright (C) 2008-2009 Tanzil.info, under Creative Commons Attribution (CC BY).
+The text is Tanzil's Uthmani text; for the font only spaces before stop signs and the way tanween is written are adapted when it is shown.

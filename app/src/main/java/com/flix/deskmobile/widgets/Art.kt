@@ -38,7 +38,7 @@ private val SHADE = Color(0xFF071226).copy(alpha = 0.45f)
  * The app's drawings as pictures for a widget of [w] by [h] dp. A widget cannot load the app's
  * font or draw by itself, so the calligraphy is a picture too.
  */
-class Art(private val c: Context, private val w: Int, private val h: Int, private val k: Float, private val english: Boolean, private val inkColor: Int, goldColor: Int) {
+class Art(private val c: Context, private val w: Int, private val h: Int, private val k: Float, private val english: Boolean, private val inkColor: Int, goldColor: Int, private val round: Float = 26f) {
     private val ink = Color(inkColor)
     private val gold = Color(goldColor)
 
@@ -63,7 +63,7 @@ class Art(private val c: Context, private val w: Int, private val h: Int, privat
             look.kind == Kind.NEXT && look.style == 3 -> Triple(0.3f, CENTRE, 34f * k)
             look.kind == Kind.CLOCK && look.style == 3 -> Triple(0.27f, CENTRE, 6f)
             look.kind == Kind.CLOCK && look.style == 4 -> Triple(0.45f, if (english) 0.85f else 0.15f, 10f)
-            look.kind == Kind.SAYING -> Triple(0.42f, CENTRE, 6f)
+            look.kind == Kind.SAYING || look.kind == Kind.TIMES && look.style == 4 || look.kind == Kind.CLOCK && look.style == 5 -> Triple(0.42f, CENTRE, 6f)
             look.kind == Kind.TIMES && look.style == 3 -> Triple(0.45f, side, 86f * k)
             look.kind == Kind.NEXT || look.kind == Kind.BATTERY -> Triple(0.19f, if (english) 0.645f else 0.355f, 8f)
             look.kind == Kind.TIMES && look.style == 0 -> Triple(0.52f, side, 78f * k)
@@ -78,7 +78,8 @@ class Art(private val c: Context, private val w: Int, private val h: Int, privat
                 // On the small card the words are right above the dome, so the sun stays behind it.
                 if (look.kind == Kind.NEXT && look.style == 0 || look.kind == Kind.CLOCK && look.style == 3) 88f else 150f)()
             // Behind words that lie over the picture it is dimmed.
-            if (look.kind == Kind.SAYING || look.kind == Kind.CLOCK && look.style == 3 || look.kind == Kind.NEXT && look.style == 2 || look.kind == Kind.BATTERY && look.style != 1) drawRect(Color.Black.copy(alpha = 0.38f))
+            if (look.kind == Kind.TIMES && look.style == 4 || look.kind == Kind.CLOCK && look.style == 5) drawRect(Color.Black.copy(alpha = 0.58f))
+            else if (look.kind == Kind.SAYING || look.kind == Kind.CLOCK && look.style == 3 || look.kind == Kind.NEXT && look.style == 2 || look.kind == Kind.BATTERY && look.style != 1) drawRect(Color.Black.copy(alpha = 0.38f))
             if (middle != CENTRE) drawRect(Brush.horizontalGradient(
                 0f to SHADE, 0.6f to SHADE, 0.85f to Color.Transparent,
                 startX = if (english) 0f else size.width, endX = if (english) size.width else 0f))
@@ -93,7 +94,7 @@ class Art(private val c: Context, private val w: Int, private val h: Int, privat
         drawPath(girihPath(size, 40 * d), GOLD.copy(alpha = 0.13f), style = Stroke(d))
         for ((inset, width, alpha) in listOf(Triple(1.2f, 2f, 0.85f), Triple(6f, 1f, 0.4f))) {
             val i = inset * d
-            drawRoundRect(GOLD.copy(alpha = alpha), Offset(i, i), Size(size.width - 2 * i, size.height - 2 * i), CornerRadius((26f - inset) * d), Stroke(width * d))
+            drawRoundRect(GOLD.copy(alpha = alpha), Offset(i, i), Size(size.width - 2 * i, size.height - 2 * i), CornerRadius((round - inset).coerceAtLeast(0f) * d), Stroke(width * d))
         }
     }
 
@@ -116,7 +117,7 @@ class Art(private val c: Context, private val w: Int, private val h: Int, privat
 
     /** What the light does on it: a bright edge, a glow under the top edge and a slanted streak. */
     fun shine(frame: Int) = picture(w.toFloat(), h.toFloat()) {
-        val round = CornerRadius(25 * d)
+        val round = CornerRadius((round - 1).coerceAtLeast(0f) * d)
         val strong = if (frame == FROST) 1f else 0.8f
         drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.24f), Color.Transparent), endY = minOf(size.height * 0.45f, 60 * d)))
         val streak = Path().apply {
@@ -136,11 +137,16 @@ class Art(private val c: Context, private val w: Int, private val h: Int, privat
         drawRect(Brush.linearGradient(listOf(Color(0xFFFBF5E4), Color(0xFFEFE3C6))))
         for ((inset, width, alpha) in listOf(Triple(5f, 2f, 0.9f), Triple(10f, 1f, 0.5f))) {
             val i = inset * d
-            drawRoundRect(Color(0xFF9A7224).copy(alpha = alpha), Offset(i, i), Size(size.width - 2 * i, size.height - 2 * i), CornerRadius((26f - inset) * d), Stroke(width * d))
+            drawRoundRect(Color(0xFF9A7224).copy(alpha = alpha), Offset(i, i), Size(size.width - 2 * i, size.height - 2 * i), CornerRadius((round - inset).coerceAtLeast(0f) * d), Stroke(width * d))
         }
     }
 
-    /** The day as a line over the six columns, filled up to now. */
+    /** Nothing but its edge. */
+    fun outline() = picture(w.toFloat(), h.toFloat()) {
+        drawRoundRect(Color.White.copy(alpha = 0.67f), Offset(d, d), Size(size.width - 2 * d, size.height - 2 * d), CornerRadius((round - 1).coerceAtLeast(0f) * d), Stroke(2 * d))
+    }
+
+    /** The day as a line over the columns, filled up to now. */
     fun dayLine(times: List<java.time.ZonedDateTime>, now: java.time.ZonedDateTime, color: Int) = picture(w - 20f, 22f) {
         val t = now.toEpochSecond()
         val at = times.map { it.toEpochSecond() }
@@ -150,11 +156,11 @@ class Art(private val c: Context, private val w: Int, private val h: Int, privat
             done == at.lastIndex -> done.toFloat()
             else -> done + (t - at[done]).toFloat() / (at[done + 1] - at[done])
         }
-        fun x(column: Float) = ((column + 0.5f) / 6f * size.width).let { if (english) it else size.width - it }
-        drawLine(ink.copy(alpha = 0.28f), Offset(x(0f), center.y), Offset(x(5f), center.y), 3 * d, StrokeCap.Round)
+        fun x(column: Float) = ((column + 0.5f) / times.size * size.width).let { if (english) it else size.width - it }
+        drawLine(ink.copy(alpha = 0.28f), Offset(x(0f), center.y), Offset(x(times.lastIndex.toFloat()), center.y), 3 * d, StrokeCap.Round)
         if (done >= 0) drawLine(Color(color), Offset(x(0f), center.y), Offset(x(place), center.y), 3 * d, StrokeCap.Round)
-        for (i in 0..5) drawCircle(if (i <= done) Color(color) else ink.copy(alpha = 0.75f), 4 * d, Offset(x(i.toFloat()), center.y))
-        if (done in 0..4) {
+        for (i in times.indices) drawCircle(if (i <= done) Color(color) else ink.copy(alpha = 0.75f), 4 * d, Offset(x(i.toFloat()), center.y))
+        if (done in 0 until times.lastIndex) {
             drawCircle(gold.copy(alpha = 0.35f), 9 * d, Offset(x(place), center.y))
             drawCircle(gold, 5.5f * d, Offset(x(place), center.y))
         }
@@ -199,6 +205,57 @@ class Art(private val c: Context, private val w: Int, private val h: Int, privat
         drawArc(Color(color), -90f, 3.6f * level, false, Offset(inset, inset), box, style = Stroke(thick * d, cap = StrokeCap.Round))
     }
 
+    private fun turn(angle: Float, r: Float, at: Offset) = Math.toRadians(angle.toDouble()).let { Offset(at.x + (kotlin.math.sin(it) * r).toFloat(), at.y - (kotlin.math.cos(it) * r).toFloat()) }
+
+    /** The face of a clock with hands. */
+    fun dial(color: Int) = picture(150f, 150f) {
+        val r = size.minDimension / 2 - 2 * d
+        drawCircle(ink.copy(alpha = 0.07f), r)
+        drawCircle(ink.copy(alpha = 0.35f), r, style = Stroke(1.6f * d))
+        for (k in 0 until 60) {
+            val hour = k % 5 == 0
+            val main = k % 15 == 0
+            drawLine(if (main) Color(color) else ink.copy(alpha = if (hour) 0.9f else 0.3f), turn(k * 6f, r - (if (hour) 13 else 8) * d, center), turn(k * 6f, r - 5 * d, center), (if (main) 4f else if (hour) 2.6f else 1.2f) * d, StrokeCap.Round)
+        }
+    }
+
+    /** A hand as the clock wants it: a picture as large as the face, pointing up from its middle. */
+    fun hand(long: Float, thick: Float, color: Int) = picture(150f, 150f) {
+        drawLine(Color(color), Offset(center.x, center.y + 10 * d), Offset(center.x, center.y - size.height * long), thick * d, StrokeCap.Round)
+        drawCircle(Color(color), 6 * d)
+        drawCircle(Color.Black.copy(alpha = 0.55f), 2.4f * d)
+    }
+
+    /** From the last prayer to the next one, as the sun goes over the sky. */
+    fun arc(part: Float, color: Int, next: String) = picture(170f, 170f) {
+        val inset = 14 * d
+        val box = Size(size.width - 2 * inset, size.height - 2 * inset)
+        val way = if (english) 1f else -1f
+        val from = if (english) 150f else 30f
+        drawArc(ink.copy(alpha = 0.2f), from, way * 240f, false, Offset(inset, inset), box, style = Stroke(8 * d, cap = StrokeCap.Round))
+        drawArc(Color(color), from, way * 240f * part.coerceIn(0.005f, 1f), false, Offset(inset, inset), box, style = Stroke(8 * d, cap = StrokeCap.Round))
+        val spot = turn(from + way * 240f * part + 90f, box.width / 2, center)
+        drawCircle(gold.copy(alpha = 0.35f), 13 * d, spot)
+        drawCircle(gold, 8 * d, spot)
+        val s = 22 * d
+        drawContext.canvas.save()
+        drawContext.canvas.translate(center.x - s / 2, inset + 14 * d)
+        CanvasDrawScope().draw(Density(d), LayoutDirection.Ltr, drawContext.canvas, Size(s, s)) { glyph(next, gold) }
+        drawContext.canvas.restore()
+    }
+
+    /** All twenty-four hours as a ring, midnight at the bottom: a point for each prayer, a longer mark for now. */
+    fun dayRing(times: List<java.time.ZonedDateTime>, now: java.time.ZonedDateTime, next: java.time.ZonedDateTime, color: Int) = picture(170f, 170f) {
+        val r = size.minDimension / 2 - 12 * d
+        fun angle(t: java.time.ZonedDateTime) = (t.hour * 60 + t.minute) / 4f + 180f
+        drawCircle(ink.copy(alpha = 0.2f), r, style = Stroke(5 * d))
+        val start = angle(now)
+        val sweep = (angle(next) - start + 720f) % 360f
+        drawArc(Color(color), start - 90f, sweep, false, Offset(center.x - r, center.y - r), Size(2 * r, 2 * r), style = Stroke(5 * d, cap = StrokeCap.Round))
+        for (t in times) drawCircle(if (t.toLocalTime() == next.toLocalTime()) Color(color) else ink, (if (t.toLocalTime() == next.toLocalTime()) 7 else 4.5f.toInt()) * d, turn(angle(t), r, center))
+        drawLine(gold, turn(start, r - 8 * d, center), turn(start, r + 8 * d, center), 4 * d, StrokeCap.Round)
+    }
+
     private fun paint(sp: Float, color: Int) = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
         this.color = color
         textSize = sp * d
@@ -216,7 +273,7 @@ class Art(private val c: Context, private val w: Int, private val h: Int, privat
     }
 
     /** A verse at the largest size that fits the box. */
-    fun verse(text: String, wide: Int, high: Int, start: Boolean): Bitmap {
+    fun verse(text: String, wide: Int, high: Int, start: Boolean, scale: Float = 1f): Bitmap {
         val width = (wide.coerceAtLeast(60) * d).toInt()
         val height = (high.coerceAtLeast(24) * d).toInt()
         fun set(sp: Float) = paint(sp, inkColor).let {
@@ -225,6 +282,8 @@ class Art(private val c: Context, private val w: Int, private val h: Int, privat
         }
         var sp = 30f
         while (sp > 11f && set(sp).height > height) sp -= 1f
+        // Smaller at will; larger only as long as it fits.
+        if (scale < 1f) sp = (sp * scale).coerceAtLeast(9f) else if (sp == 30f) while (sp < 30f * scale && set(sp + 1f).height <= height) sp += 1f
         val layout = set(sp)
         val bitmap = Bitmap.createBitmap(width, maxOf(layout.height, 1), Bitmap.Config.ARGB_8888)
         layout.draw(android.graphics.Canvas(bitmap))

@@ -39,19 +39,15 @@ import java.time.LocalDate
 import java.time.chrono.HijrahDate
 import java.time.temporal.ChronoField
 
-private val icons = mapOf("adhan" to "ADHAN", "qibla" to "qibla", "tasbih" to "beads", "imsakiya" to "lantern", "calendar" to "month", "widgets" to "widget", "notch" to "notch", "friend" to "friend", "look" to "look", "settings" to "settings")
+private val icons = mapOf("calendar" to "month", "widgets" to "widget", "notch" to "notch", "friend" to "friend", "look" to "look", "settings" to "settings")
 
 @Composable
 fun More(store: Store, go: (String) -> Unit) {
     Title(store.tr("المزيد", "More"))
     listOf(
-        Triple("adhan", store.tr("الأذان", "Adhan"), store.tr("الصوت والتنبيهات", "Voice and alerts")),
-        Triple("qibla", store.tr("القبلة", "Qibla"), store.tr("البوصلة والمسافة لمكة", "Compass and distance")),
-        Triple("tasbih", store.tr("السبحة", "Tasbih"), store.tr("عدّاد التسبيح", "Counter")),
-        Triple("imsakiya", store.tr("إمساكية رمضان", "Ramadan timetable"), store.tr("الإمساك والإفطار", "Fajr and maghrib")),
         Triple("calendar", store.tr("التقويم الهجري", "Hijri calendar"), store.tr("المناسبات والأيام البيض", "Occasions and white days")),
-        Triple("notch", store.tr("نوتشي", "Notchi"), store.tr("زجاج حوالين الكاميرا: موسيقى ومؤقت وإشعارات", "Glass around the camera: music, timer, notifications")),
-        Triple("friend", store.tr("مشمش", "Mishmish"), store.tr("صغير وفروي، بيمشي على شاشتك وبيكتبلك", "Small and furry; he walks on your screen and writes to you")),
+        Triple("notch", store.tr("نوتشي", "Notchi"), store.tr("زجاج حول الكاميرا: موسيقى ومؤقت وإشعارات", "Glass around the camera: music, timer, notifications")),
+        Triple("friend", store.tr("مشمش", "Mishmish"), store.tr("صغير وفروي، يمشي على شاشتك ويكتب لك", "Small and furry; he walks on your screen and writes to you")),
         Triple("widgets", store.tr("الويدجت", "Widgets"), store.tr("الشكل واللون والشفافية", "Style, colour, transparency")),
         Triple("look", store.tr("المظهر", "Appearance"), store.tr("الأشكال واللون واللغة", "Styles, colour, language")),
         Triple("settings", store.tr("الإعدادات", "Settings"), store.tr("المدينة والحساب والآيات", "City, method, sayings")),
@@ -118,8 +114,8 @@ fun AdhkarCounter(store: Store, morning: Boolean) {
     Column(Modifier.fillMaxSize().padding(top = 14.dp), Arrangement.spacedBy(10.dp)) {
         Title(if (morning) store.tr("أذكار الصباح", "Morning adhkar") else store.tr("أذكار المساء", "Evening adhkar"))
         if (at >= list.size) {
-            Card(lit = true) { Text(store.tr("خلّصت، تقبّل الله", "Done. May it be accepted."), fontSize = 24.sp) }
-            Chip(store.tr("من الأول", "Start again"), false) { move(0, 0) }
+            Card(lit = true) { Text(store.tr("انتهيت، تقبّل الله", "Done. May it be accepted."), fontSize = 24.sp) }
+            Chip(store.tr("من البداية", "Start again"), false) { move(0, 0) }
         } else {
             val d = list[at]
             Soft(store.tr("${at + 1} من ${list.size}", "${at + 1} of ${list.size}"))
@@ -161,7 +157,7 @@ fun Tasbih(store: Store) {
         Title(store.tr("السبحة", "Tasbih"))
         Chips(words.indices.map { it to words[it] }, { it == which }) { store.set("tasbih_word", it); store.set("tasbih_count", 0) }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(store.tr("العدد بكل جولة", "Count per round"), Modifier.weight(1f), fontSize = 17.sp)
+            Text(store.tr("العدد في كل جولة", "Count per round"), Modifier.weight(1f), fontSize = 17.sp)
             Chips(listOf(33, 99, 100).map { it to "$it" }, { it == goal }) { store.set("tasbih_goal", it) }
         }
         // The whole card counts, so there is no need to look for the button.
@@ -170,7 +166,7 @@ fun Tasbih(store: Store) {
                 Text(words[which], fontSize = 30.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
                 Ring(if (count == 0) 0 else (count - 1) % goal + 1, goal, 210, tap)
-                Soft(store.tr("المس أي مكان بالبطاقة للعدّ", "Tap anywhere on the card to count"))
+                Soft(store.tr("المس أي مكان في البطاقة للعدّ", "Tap anywhere on the card to count"))
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -181,7 +177,7 @@ fun Tasbih(store: Store) {
 }
 
 /** "7 أيام", "يومين", "15 يوم". */
-fun daysIn(store: Store, n: Int) = if (store.english) (if (n == 1) "1 day" else "$n days") else when (n) { 1 -> "يوم واحد"; 2 -> "يومين"; in 3..10 -> "$n أيام"; else -> "$n يوم" }
+fun daysIn(store: Store, n: Int) = if (store.english) (if (n == 1) "1 day" else "$n days") else when (n) { 1 -> "يوم واحد"; 2 -> "يومان"; in 3..10 -> "$n أيام"; else -> "$n يومًا" }
 
 @Composable
 fun QiblaPage(store: Store) {
@@ -230,14 +226,14 @@ fun QiblaPage(store: Store) {
     }
     Card(lit = aligned) {
         Text(when {
-            missing -> store.tr("هذا الجهاز ما فيه حساس بوصلة", "No compass sensor")
+            missing -> store.tr("لا يوجد حسّاس بوصلة في هذا الجهاز", "No compass sensor")
             aligned -> store.tr("أنت باتجاه القبلة ✓", "You are facing the qibla ✓")
-            off > 0 -> store.tr("لفّ لليمين ${off.toInt()}°", "Turn right ${off.toInt()}°")
-            else -> store.tr("لفّ لليسار ${-off.toInt()}°", "Turn left ${-off.toInt()}°")
+            off > 0 -> store.tr("استدر يمينًا ${off.toInt()}°", "Turn right ${off.toInt()}°")
+            else -> store.tr("استدر يسارًا ${-off.toInt()}°", "Turn left ${-off.toInt()}°")
         }, Modifier.fillMaxWidth(), fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Soft(store.tr("القبلة على زاوية ${bearing.toInt()}° من الشمال", "The qibla is ${bearing.toInt()}° from north"), Modifier.fillMaxWidth().wrapContentWidth())
-        if (unreliable) Text(store.tr("الحساس بدو معايرة: حرّك التلفون على شكل 8", "Calibrate: move the phone in a figure of 8"), color = g.accentText)
-        Soft(store.tr("حط التلفون مسطّح وبعيد عن المعادن", "Hold the phone flat, away from metal"), Modifier.fillMaxWidth().wrapContentWidth())
+        if (unreliable) Text(store.tr("الحسّاس يحتاج إلى معايرة: حرّك الهاتف على شكل 8", "Calibrate: move the phone in a figure of 8"), color = g.accentText)
+        Soft(store.tr("ضع الهاتف مسطّحًا وبعيدًا عن المعادن", "Hold the phone flat, away from metal"), Modifier.fillMaxWidth().wrapContentWidth())
     }
 }
 
@@ -296,7 +292,7 @@ fun HijriPage(store: Store) {
         listOf(13, 14, 15).map { LocalDate.from(HijrahDate.of(month.get(ChronoField.YEAR), month.get(ChronoField.MONTH_OF_YEAR), it)).minusDays(shift) }
     }.filter { !it.isBefore(today) }.take(3)
     Card {
-        Text(store.tr("الأيام البيض الجاية", "Next white days"), fontSize = 20.sp)
+        Text(store.tr("الأيام البيض القادمة", "Next white days"), fontSize = 20.sp)
         white.forEach { Soft(store.date(it)) }
     }
     (year..year + 1).flatMap { y -> occasions.map { LocalDate.from(HijrahDate.of(y, it.first, it.second)).minusDays(shift) to it.third } }

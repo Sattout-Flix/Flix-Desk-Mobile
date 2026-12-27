@@ -102,7 +102,7 @@ fun floating(c: Context, store: Store): Notification {
     c.getSystemService(NotificationManager::class.java).createNotificationChannel(
         NotificationChannel("notch", store.tr("نوتشي ومشمش", "Notchi and Mishmish"), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false); setSound(null, null) })
     val (notch, friend) = (store.bool("notch_on", false) && NotchService.allowed(c)) to (store.bool("friend_on", false) && NotchService.allowed(c))
-    val title = if (notch && friend) store.tr("نوتشي ومشمش شغّالين", "Notchi and Mishmish are on") else if (friend) store.tr("مشمش على الشاشة", "Mishmish is on the screen") else store.tr("نوتشي شغّال", "Notchi is on")
+    val title = if (notch && friend) store.tr("نوتشي ومشمش يعملان", "Notchi and Mishmish are on") else if (friend) store.tr("مشمش على الشاشة", "Mishmish is on the screen") else store.tr("نوتشي يعمل", "Notchi is on")
     fun off(service: Class<*>, text: String) = Notification.Action.Builder(null, text, PendingIntent.getService(c, 20, Intent(c, service).setAction("off"), PendingIntent.FLAG_IMMUTABLE)).build()
     return Notification.Builder(c, "notch").setSmallIcon(R.drawable.ic_notify).setContentTitle(title).setContentIntent(Alerts.open(c, if (friend && !notch) "friend" else "notch"))
         .setOngoing(true).setShowWhen(false).setVisibility(Notification.VISIBILITY_SECRET).setColor(ACCENT.toInt()).apply {
@@ -115,9 +115,14 @@ fun floating(c: Context, store: Store): Notification {
 class NotchService : Service() {
     companion object {
         @Volatile private var running = false
+        private var me: NotchService? = null
+
+        /** Whether somebody could see it at this moment. */
+        @Volatile var seen = false
+            private set
 
         /** The notification it shares was changed or taken along by the other one. */
-        fun renew(c: Context) { if (running) c.getSystemService(NotificationManager::class.java).notify(20, floating(c, Store(c))) }
+        fun renew(c: Context) { if (running) Quiet.renew(c) }
 
         fun allowed(c: Context) = Settings.canDrawOverlays(c)
 
@@ -126,9 +131,10 @@ class NotchService : Service() {
             val intent = Intent(c, NotchService::class.java)
             if (!Store(c).bool("notch_on", false) || !allowed(c)) { if (running) c.stopService(intent); return }
             // Before the first unlock after a restart there is nothing to show yet; the call after it comes by itself.
+            // The access that spares the notice may have come or gone since.
+            me?.let { Quiet.settle(it, it.store) }
             if (running || !c.getSystemService(UserManager::class.java).isUserUnlocked) return
-            // Android may refuse a start from the background. Then the next call, at the latest on opening the app, does it.
-            runCatching { c.startForegroundService(intent) }.onFailure { Log.w("FlixNotch", "not now: ${it.javaClass.simpleName}") }
+            Quiet.start(c, NotchService::class.java)
         }
     }
 
@@ -173,13 +179,14 @@ class NotchService : Service() {
         super.onCreate()
         running = true
         // Refused when Android restarts it at a moment it does not allow; sync() tries again later.
-        val fine = runCatching { startForeground(20, floating(this, store), if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0) }.isSuccess
+        val fine = Quiet.stand(this, store)
         if (!fine || !allowed(this)) return stopSelf()
         // The adhan lives in the same process: should Notchi crash again and again, it steps aside.
         if (crashes() >= 2) { store.set("notch_on", false); return stopSelf() }
         val made = Frame()
         if (runCatching { windows.addView(made, params()) }.isFailure) return stopSelf()
         frame = made
+        me = this
         locate()
         registerReceiver(power, IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT) })
         ContextCompat.registerReceiver(this, home, IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS), ContextCompat.RECEIVER_NOT_EXPORTED)
@@ -210,6 +217,8 @@ class NotchService : Service() {
 
     override fun onDestroy() {
         running = false
+        me = null
+        seen = false
         handler.removeCallbacksAndMessages(null)
         frame?.let {
             feeds.stop()
@@ -228,6 +237,7 @@ class NotchService : Service() {
 
     private val settings = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == "notch_on" && !store.bool("notch_on", false)) stopSelf()
+        if (key == "notch_dx" || key == "notch_dy") locate()
     }
 
     private val permission = AppOpsManager.OnOpChangedListener { _, _ ->
@@ -252,7 +262,7 @@ class NotchService : Service() {
     // Where and whether.
 
     private fun locate() {
-        val found = Place.of(screen)
+        val found = Place.of(screen).moved(store, screen.resources.displayMetrics.density)
         if (found == place) return
         // Turned, or another resolution.
         place = found
@@ -271,6 +281,7 @@ class NotchService : Service() {
 
     private fun show() {
         showing.value = true
+        seen = true
         handler.removeCallbacks(sleep)
         frame?.owner?.to(Lifecycle.State.RESUMED)
         drawn = true
@@ -283,6 +294,7 @@ class NotchService : Service() {
 
     private fun hide(fade: Boolean) {
         showing.value = false
+        seen = false
         open = false
         event = null
         val gone = Runnable { if (!showing.value) { drawn = false; apply(); handler.postDelayed(sleep, 100) } }
