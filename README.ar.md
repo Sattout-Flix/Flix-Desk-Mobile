@@ -18,7 +18,7 @@
 ![بدون إعلانات](https://img.shields.io/badge/Ads-none-ff7a00?style=for-the-badge&labelColor=11141c)
 [![الرخصة](https://img.shields.io/badge/License-GPL--3.0-ff7a00?style=for-the-badge&labelColor=11141c)](LICENSE)
 
-### [⬇ نزّل ملف APK](../../releases/latest)
+### [⬇ نزّل ملف APK](../../releases/latest) · [الموقع](https://sattout-flix.github.io/Flix-Desk-Mobile/)
 
 </div>
 
@@ -130,6 +130,7 @@ powershell -ExecutionPolicy Bypass -File native\build.ps1
 | `app` | التطبيق (Kotlin و Jetpack Compose) |
 | `native` | كيف يُرسم مشمش ويلبس ويتحرك (Rust)، من برنامج الكمبيوتر |
 | `tools` | إصدار النسخ الجديدة، وفحص المواقيت ونص القرآن وصفحاته |
+| `docs` | الموقع، وصور هذه الصفحة |
 | `design` | الرسومات الأولى والأيقونات المقترحة |
 
 **نسخة جديدة:** `node tools/release.js version 0.12.0`، واكتب الجديد في الملف `app/src/main/assets/news.json`، ثم `node tools/release.js build`، ثم commit، وأخيرًا `node tools/release.js publish`. ويصل الخبر إلى كل هاتف عليه التطبيق. ولتكون نسخة ضرورية: `node tools/release.js must 0.12.0` قبل البناء، فيلزم التحديث كل من لديه أقل منها.

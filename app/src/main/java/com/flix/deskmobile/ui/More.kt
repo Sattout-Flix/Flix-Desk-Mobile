@@ -4,7 +4,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.TextStyle
+import android.content.Intent
 import android.hardware.SensorManager
+import android.net.Uri
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
@@ -60,6 +62,29 @@ fun More(store: Store, go: (String) -> Unit) {
                     Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(sub, fontSize = 13.sp, color = LocalGlass.current.soft, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
+            }
+        }
+    }
+    Website(store)
+}
+
+/** The app's page on the internet: a touch opens it, and the button sends its address to somebody. Each language has its own, and so its own picture in a chat. */
+@Composable
+private fun Website(store: Store) {
+    val context = LocalContext.current
+    val page = "https://sattout-flix.github.io/Flix-Desk-Mobile/" + store.tr("", "en/")
+    // A phone without a browser stays as it is.
+    fun open(intent: Intent) { runCatching { context.startActivity(intent) } }
+    Card(onClick = { open(Intent(Intent.ACTION_VIEW, Uri.parse(page))) }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Glyph("globe", LocalGlass.current.gold, 32.dp)
+            Column(Modifier.weight(1f)) {
+                Text(store.tr("موقع أوّاب", "Awwab's website"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(store.tr("شاهده، أو أرسله لمن قد ينفعه", "See it, or send it to someone it may help"), fontSize = 13.sp, color = LocalGlass.current.soft)
+            }
+            Chip(store.tr("أرسله", "Send"), false) {
+                val words = store.tr("أوّاب: الأذان والقرآن والأذكار لأندرويد، مجاني وبلا إعلانات.", "Awwab: adhan, Quran and adhkar for Android, free and without ads.")
+                open(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$words\n$page"), null))
             }
         }
     }

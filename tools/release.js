@@ -19,6 +19,8 @@ if (what === 'version') {
   if (!good(wanted)) stop('which version? such as 0.9.1');
   if (number(wanted) <= number(version)) stop(`${wanted} is not newer than ${version}`);
   fs.writeFileSync(gradle, fs.readFileSync(gradle, 'utf8').replace(place, `val version = "${wanted}"`));
+  const site = at('docs', 'app.js'); // The website names it too.
+  fs.writeFileSync(site, fs.readFileSync(site, 'utf8').replace(/^  version: "[\d.]+"/m, `  version: "${wanted}"`));
   console.log(`${wanted}. Now its news: ${written.join('/')}.`);
 } else if (what === 'must') {
   if (wanted !== 'none' && !good(wanted)) stop('which version? such as 0.12.0, or none');

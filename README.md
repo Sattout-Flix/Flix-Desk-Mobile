@@ -16,7 +16,7 @@
 ![No ads](https://img.shields.io/badge/Ads-none-ff7a00?style=for-the-badge&labelColor=11141c)
 [![License](https://img.shields.io/badge/License-GPL--3.0-ff7a00?style=for-the-badge&labelColor=11141c)](LICENSE)
 
-### [⬇ Download the APK](../../releases/latest)
+### [⬇ Download the APK](../../releases/latest) · [Website](https://sattout-flix.github.io/Flix-Desk-Mobile/en/)
 
 </div>
 
@@ -120,6 +120,7 @@ powershell -ExecutionPolicy Bypass -File native\build.ps1
 | `app` | The app (Kotlin and Jetpack Compose) |
 | `native` | How Mishmish is drawn, dressed and moved (Rust), from the PC program |
 | `tools` | Puts out new versions; checks of the prayer times and of the Quran's text and pages |
+| `docs` | The website, and the pictures of this page |
 | `design` | The first sketches and the icons to choose from |
 
 **A new release:** `node tools/release.js version 0.12.0`, write what is new in `app/src/main/assets/news.json`, then `node tools/release.js build`, commit, and `node tools/release.js publish`. Every phone with the app hears of it. To make a version required, run `node tools/release.js must 0.12.0` before building: whoever has less than that has to update.

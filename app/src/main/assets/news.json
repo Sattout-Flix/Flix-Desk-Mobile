@@ -1,4 +1,12 @@
 {
+  "0.12.1": {
+    "ar": [
+      ["موقع أوّاب", "تجده في «المزيد»: المسه لتشاهده، أو أرسله بزر واحد لمن قد ينفعه.", "globe", "more"]
+    ],
+    "en": [
+      ["Awwab's website", "It is under More: touch it to have a look, or send it with one button to someone it may help.", "globe", "more"]
+    ]
+  },
   "0.12.0": {
     "ar": [
       ["التطبيق يخبرك بالتحديث", "تظهر لوحة عند فتح التطبيق إن صدرت نسخة جديدة. حدّث الآن أو لاحقًا.", "update", "update"],
