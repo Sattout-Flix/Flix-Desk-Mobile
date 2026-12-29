@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
         asked.value = if (savedInstanceState == null) intent.getStringExtra("page") ?: "home" else ""
         val store = Store(this)
         News.settle(store)
+        if (savedInstanceState == null) Updates.opened(true)
         setContent { App(store, asked) }
     }
 
@@ -39,11 +40,16 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         Alerts.schedule(this)
         com.flix.deskmobile.prayer.Travel.look(this, true)
-        Updates.glance(Store(this))
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Updates.opened(false)
     }
 
     override fun onStop() {
         super.onStop()
+        Updates.left()
         // Whatever was changed in here takes effect now.
         Alerts.schedule(this)
         val app = applicationContext
@@ -78,11 +84,30 @@ private fun App(store: Store, asked: MutableState<String>) {
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
         GlassTheme(store, version) {
             val tabs = listOf("home", "quran", "adhkar", "more")
+            // This version is not to be used any more. That is settled when the app is opened, never while someone is at something.
+            var closed by rememberSaveable { mutableStateOf(Updates.closed(store)) }
+            var settled by rememberSaveable { mutableLongStateOf(0) }
+            LaunchedEffect(Updates.opening) {
+                val opening = Updates.opening
+                if (settled == opening) return@LaunchedEffect
+                settled = opening
+                closed = Updates.closed(store)
+                withContext(Dispatchers.IO) { Updates.glance(store) }
+                if (page == "home" && android.os.SystemClock.elapsedRealtime() - opening < 5000 && Updates.closed(store)) closed = true
+            }
+            if (closed && remember(version) { Updates.required(store) }) { RequiredPage(store, version) { closed = false }; return@GlassTheme }
+
             // After an update the first page tells what is new, once.
             var news by rememberSaveable { mutableStateOf(false) }
             val sounding = com.flix.deskmobile.alerts.AdhanService.sounding.value
-            LaunchedEffect(page, version, sounding) {
-                if (page == "home" && !sounding && !news && News.due(store)) { delay(300); news = true; News.shown(store) }
+            // And before an update, that there is one.
+            var offer by rememberSaveable { mutableStateOf(false) }
+            val since = remember(page, Updates.opening) { android.os.SystemClock.elapsedRealtime() }
+            LaunchedEffect(page, version, sounding, since) {
+                if (page != "home" || sounding || news || offer) return@LaunchedEffect
+                if (News.due(store)) { delay(300); news = true; News.shown(store) }
+                // Only when the page has just come, not into the middle of something.
+                else if (android.os.SystemClock.elapsedRealtime() - since < 5000 && Updates.due(store)) { delay(300); offer = true; Updates.offered(store) }
             }
             val go: (String) -> Unit = {
                 if (it == "news") news = true
@@ -103,7 +128,7 @@ private fun App(store: Store, asked: MutableState<String>) {
                 key(page) { kept.SaveableStateProvider(page) { Screen(store, version, page, go) } }
             }
             SideEffect { News.open = news }
-            if (news) NewsSheet(store, { news = false }, go)
+            if (news) NewsSheet(store, { news = false }, go) else if (offer) UpdateSheet(store, { offer = false }, go)
         }
     }
 }

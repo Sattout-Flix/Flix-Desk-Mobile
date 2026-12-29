@@ -90,8 +90,9 @@ private fun Pill(text: String, onClick: (() -> Unit)? = null, strong: Boolean = 
     color = Color.White, fontSize = if (strong) 19.sp else 15.sp, fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal, maxLines = 1,
 )
 
+/** The sky over the first page, with the next prayer in it. [onCity]: the city can be changed here. */
 @Composable
-fun Home(store: Store, version: Int, go: (String) -> Unit) {
+fun NextHead(store: Store, version: Int, top: Modifier, onCity: (() -> Unit)? = null) {
     val g = LocalGlass.current
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(1000); tick++ } }
@@ -101,29 +102,37 @@ fun Home(store: Store, version: Int, go: (String) -> Unit) {
     val minute = now.toEpochSecond() / 60
     val sky = remember(minute, times) { skyAt(times, minute) }
     val light = remember(minute, times) { lightAt(times, minute) }
+    Box(Modifier.fillMaxWidth().height(430.dp)) {
+        SkyScene(sky, light, remember(version, now.toLocalDate()) { moonDay(store) }, g.ground, Modifier.fillMaxSize(), 0.8f)
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(top.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Pill(store.city.let { store.tr(it.ar, it.en) }, onCity)
+                Text(store.hijri(), color = Color.White, fontSize = 16.sp)
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(store.tr("الصلاة القادمة", "Next prayer"), color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp)
+            if (store.english) Text(store.name(next, at.toLocalDate()), color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Bold)
+            else Naskh(store.name(next, at.toLocalDate()), 52, color = Color.White)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(store.clock(at), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Light)
+                Pill(left(store, at, now), strong = true)
+            }
+        }
+    }
+}
+
+@Composable
+fun Home(store: Store, version: Int, go: (String) -> Unit) {
+    val g = LocalGlass.current
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(1000); tick++ } }
+    val now = remember(tick, version) { store.now() }
+    val (next, at) = remember(tick, version) { store.next() }
     val city = store.city.let { store.tr(it.ar, it.en) }
     var choosing by remember { mutableStateOf(false) }
     if (choosing) CitySheet(store) { choosing = false }
 
-    PicturePage(330.dp, { top ->
-        Box(Modifier.fillMaxWidth().height(430.dp)) {
-            SkyScene(sky, light, remember(version, now.toLocalDate()) { moonDay(store) }, g.ground, Modifier.fillMaxSize(), 0.8f)
-            Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(top.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Pill(city, { choosing = true })
-                    Text(store.hijri(), color = Color.White, fontSize = 16.sp)
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(store.tr("الصلاة القادمة", "Next prayer"), color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp)
-                if (store.english) Text(store.name(next, at.toLocalDate()), color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Bold)
-                else Naskh(store.name(next, at.toLocalDate()), 52, color = Color.White)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(store.clock(at), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Light)
-                    Pill(left(store, at, now), strong = true)
-                }
-            }
-        }
-    }) {
+    PicturePage(330.dp, { top -> NextHead(store, version, top) { choosing = true } }) {
         NotificationAsk(store)
         UpdateNote(store, version, go)
         Muted(store)

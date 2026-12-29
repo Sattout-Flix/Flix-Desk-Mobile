@@ -1,4 +1,14 @@
 {
+  "0.12.0": {
+    "ar": [
+      ["التطبيق يخبرك بالتحديث", "تظهر لوحة عند فتح التطبيق إن صدرت نسخة جديدة. حدّث الآن أو لاحقًا.", "update", "update"],
+      ["النسخ الضرورية", "إن كانت النسخة ضرورية، يُفتح التطبيق بعد تحديثها. ويبقى الأذان في وقته.", "ADHAN"]
+    ],
+    "en": [
+      ["The app tells you of updates", "When you open it and there is a new version, a sheet says so. Update now, or later.", "update", "update"],
+      ["Versions that are required", "If a version is required, the app opens once it is updated. The adhan still comes on time.", "ADHAN"]
+    ]
+  },
   "0.11.0": {
     "ar": [
       ["قوة الصوت لكل أذان", "شريط لكل صلاة في صفحة الأذان. اجعل الفجر أهدأ من الظهر مثلًا، واسمعه فورًا.", "ADHAN", "adhan"],

@@ -39,10 +39,16 @@ import androidx.compose.ui.window.DialogWindowProvider
 import com.flix.deskmobile.Store
 import com.flix.deskmobile.Updates
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** One thing that is new. [page]: where to try it, if there is such a place. */
-class New(val id: String, val title: String, val text: String, val glyph: String, val page: String)
+class New(val id: String, val title: String, val text: String, val glyph: String, val page: String) {
+    companion object {
+        /** As the lines of news.json, and of a release, have it. */
+        fun all(version: String, lines: JSONArray) = (0 until lines.length()).mapNotNull { i -> lines.optJSONArray(i)?.let { New("$version/$i", it.optString(0), it.optString(1), it.optString(2, "update"), it.optString(3)) } }
+    }
+}
 
 /**
  * What is new, from the file that also goes into each release. The app has it with it, so it can tell without the internet, and
@@ -63,8 +69,7 @@ object News {
         .sortedWith { a, b -> if (Updates.newer(a, b)) -1 else if (Updates.newer(b, a)) 1 else 0 }
 
     fun of(s: Store, version: String): List<New> {
-        val all = file(s).optJSONObject(version)?.optJSONArray(s.tr("ar", "en")) ?: return emptyList()
-        return (0 until all.length()).mapNotNull { i -> all.optJSONArray(i)?.let { New("$version/$i", it.optString(0), it.optString(1), it.optString(2, "update"), it.optString(3)) } }
+        return New.all(version, file(s).optJSONObject(version)?.optJSONArray(s.tr("ar", "en")) ?: return emptyList())
     }
 
     /** Before the first page: someone new has nothing to catch up on, and someone from an older version has. */
@@ -91,7 +96,7 @@ object News {
     fun rest(s: Store) = !open && s.string("news_shown", "") == Updates.mine && unread(s).isNotEmpty()
 
     fun shown(s: Store) {
-        s.set("news_shown", Updates.mine)
+        s.prefs.edit().putString("news_shown", Updates.mine).putLong("sheet_at", System.currentTimeMillis()).apply()
         // The notice that says the same.
         if (Updates.found(s) == null) s.context.getSystemService(NotificationManager::class.java).cancel(6)
     }
@@ -127,29 +132,28 @@ fun NewItem(store: Store, one: New, tried: Boolean = false, onTry: (New) -> Unit
     }
 }
 
-/** After an update, over the first page: what is new. The next prayer above it stays in sight. */
+/** Lets the sheet go down, and only then does what follows. */
+private typealias Leave = (() -> Unit) -> Unit
+
+/** A sheet that rises over the first page. The next prayer above it stays in sight. [onOut]: closed without choosing anything. */
 @Composable
-fun NewsSheet(store: Store, onClose: () -> Unit, go: (String) -> Unit) {
+private fun LowSheet(title: String, sub: String, onClose: () -> Unit, onOut: () -> Unit, footer: @Composable ColumnScope.(Leave) -> Unit, content: @Composable ColumnScope.(Leave) -> Unit) {
     val g = LocalGlass.current
     val direction = LocalLayoutDirection.current
-    // As it was when it opened, whatever is noted meanwhile.
-    val all = remember { News.unread(store) }
-    val since = remember { News.since(store) }
-    val tried = remember { News.tried(store) }
     val moves = remember { ValueAnimator.areAnimatorsEnabled() }
     val there = remember { Animatable(if (moves) 0f else 1f) }
     val scope = rememberCoroutineScope()
     val born = remember { android.os.SystemClock.uptimeMillis() }
     var leaving by remember { mutableStateOf(false) }
-    fun leave(then: () -> Unit) {
-        if (leaving) return
-        leaving = true
-        scope.launch { if (moves) there.animateTo(0f, tween(160)); onClose(); then() }
+    val leave: Leave = { then ->
+        if (!leaving) {
+            leaving = true
+            scope.launch { if (moves) there.animateTo(0f, tween(160)); onClose(); then() }
+        }
     }
-    val done = { leave { News.read(store) } }
     LaunchedEffect(Unit) { if (moves) there.animateTo(1f, tween(260)) }
 
-    Dialog(done, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog({ leave(onOut) }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect {
             // Its own shade, so that it comes and goes with the sheet.
@@ -162,7 +166,7 @@ fun NewsSheet(store: Store, onClose: () -> Unit, go: (String) -> Unit) {
             BoxWithConstraints(
                 Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = 0.35f * there.value) }
                     // A touch that was meant for the page before does not close it.
-                    .pointerInput(Unit) { detectTapGestures { if (android.os.SystemClock.uptimeMillis() - born > 700) done() } },
+                    .pointerInput(Unit) { detectTapGestures { if (android.os.SystemClock.uptimeMillis() - born > 700) leave(onOut) } },
                 Alignment.BottomCenter,
             ) {
                 val shape = RoundedCornerShape(30.dp)
@@ -171,29 +175,81 @@ fun NewsSheet(store: Store, onClose: () -> Unit, go: (String) -> Unit) {
                         .graphicsLayer { alpha = there.value; translationY = (1 - there.value) * 40.dp.toPx() }
                         .clip(shape).background(g.ground.copy(alpha = 0.98f)).border(1.dp, g.text.copy(alpha = 0.16f), shape)
                         .pointerInput(Unit) { detectTapGestures { } }
-                        .semantics { paneTitle = store.tr("الجديد في أوّاب", "New in Awwab") },
+                        .semantics { paneTitle = title },
                 ) {
                     Column(Modifier.fillMaxWidth().girih(g.gold.copy(alpha = if (g.dark) 0.10f else 0.16f)).padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 12.dp)) {
-                        Text(store.tr("الجديد في أوّاب", "New in Awwab"), Modifier.semantics { heading() }, color = g.gold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        // More than one version since the last time.
-                        val several = remember { News.versions(store).count { Updates.newer(it, since) } > 1 }
-                        Soft(if (several) store.tr("من النسخة ${plain(since)} إلى ${plain(Updates.mine)}", "From version $since to ${Updates.mine}") else store.tr("النسخة ${plain(Updates.mine)}", "Version ${Updates.mine}"))
+                        Text(title, Modifier.semantics { heading() }, color = g.gold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Soft(sub)
                     }
                     val scroll = rememberScrollState()
                     Column(
                         Modifier.weight(1f, fill = false).then(if (scroll.canScrollForward) Modifier.fade(0.dp, 28.dp) else Modifier).verticalScroll(scroll).padding(horizontal = 14.dp),
                         Arrangement.spacedBy(10.dp),
-                    ) {
-                        all.take(News.MOST).forEach { one -> NewItem(store, one, one.id in tried) { leave { News.tried(store, it); go(it.page) } } }
-                        if (all.size > News.MOST) Text(store.tr("كل الجديد", "Everything new"), Modifier.clip(RoundedCornerShape(14.dp)).clickable { leave { go("update") } }.padding(horizontal = 14.dp, vertical = 12.dp), color = g.accentText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Text(
-                        store.tr("حسنًا", "Got it"),
-                        Modifier.fillMaxWidth().padding(14.dp).clip(RoundedCornerShape(18.dp)).background(g.accent).clickable(onClick = done).padding(vertical = 13.dp),
-                        color = g.onAccent, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                    )
+                    ) { content(leave) }
+                    Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) { footer(leave) }
                 }
             }
         }
+    }
+}
+
+/** The one button that matters, as wide as there is room. */
+@Composable
+fun WideButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val g = LocalGlass.current
+    Text(
+        text, modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(g.accent).clickable(onClick = onClick).padding(vertical = 13.dp),
+        color = g.onAccent, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+    )
+}
+
+@Composable
+fun QuietButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) = Text(
+    text, modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 13.dp),
+    color = LocalGlass.current.accentText, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+)
+
+/** After an update, over the first page: what is new. */
+@Composable
+fun NewsSheet(store: Store, onClose: () -> Unit, go: (String) -> Unit) {
+    // As it was when it opened, whatever is noted meanwhile.
+    val all = remember { News.unread(store) }
+    val since = remember { News.since(store) }
+    val tried = remember { News.tried(store) }
+    // More than one version since the last time.
+    val several = remember { News.versions(store).count { Updates.newer(it, since) } > 1 }
+    LowSheet(
+        store.tr("الجديد في أوّاب", "New in Awwab"),
+        if (several) store.tr("من النسخة ${plain(since)} إلى ${plain(Updates.mine)}", "From version $since to ${Updates.mine}") else store.tr("النسخة ${plain(Updates.mine)}", "Version ${Updates.mine}"),
+        onClose, { News.read(store) }, { leave -> WideButton(store.tr("حسنًا", "Got it")) { leave { News.read(store) } } },
+    ) { leave ->
+        all.take(News.MOST).forEach { one -> NewItem(store, one, one.id in tried) { leave { News.tried(store, it); go(it.page) } } }
+        if (all.size > News.MOST) QuietButton(store.tr("كل الجديد", "Everything new")) { leave { go("update") } }
+    }
+}
+
+/** On opening the app: there is a new version, and it is up to the person. What stands in the way of it is told on the page of updates. */
+@Composable
+fun UpdateSheet(store: Store, onClose: () -> Unit, go: (String) -> Unit) {
+    val g = LocalGlass.current
+    val new = remember { Updates.found(store) } ?: return SideEffect(onClose)
+    LowSheet(
+        store.tr("يوجد تحديث جديد", "Update available"), store.tr("النسخة ${plain(new.version)} · حجمها ${megas(new)} ميغا", "Version ${new.version} · ${megas(new)} MB"), onClose, { },
+        { leave ->
+            WideButton(store.tr("حدّث الآن", "Update now")) { leave { go("update"); Updates.install(store) } }
+            QuietButton(store.tr("لاحقًا", "Later"), Modifier.padding(top = 4.dp)) { leave { } }
+        },
+    ) {
+        val news = remember { new.news(store) }
+        Column(Modifier.fillMaxWidth().glass(g, 22).padding(14.dp), Arrangement.spacedBy(10.dp)) {
+            news.take(4).forEach {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Glyph(it.glyph, g.gold, 22.dp)
+                    Text(it.title, fontSize = 17.sp)
+                }
+            }
+            if (news.size > 4) Soft(store.tr("وغيرها", "and more"))
+        }
+        Soft(store.tr("تبقى إعداداتك كما هي.", "Your settings stay as they are."), Modifier.padding(horizontal = 6.dp))
     }
 }

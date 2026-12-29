@@ -76,6 +76,15 @@ fun Muted(store: Store) {
     }
 }
 
+@Composable
+fun MuteAdhan(store: Store) {
+    val context = LocalContext.current
+    Toggle(store.tr("كتم الأذان", "Mute adhan"), store.tr("يبقى إشعار بلا صوت", "A silent notice instead"), store.bool("muted", false)) {
+        store.set("muted", it)
+        if (it) context.stopService(Intent(context, AdhanService::class.java))
+    }
+}
+
 /** [start]: the prayer whose choices are open from the beginning. */
 @Composable
 fun AdhanPage(store: Store, version: Int, start: String = "", go: (String) -> Unit) {
@@ -146,10 +155,7 @@ fun AdhanPage(store: Store, version: Int, start: String = "", go: (String) -> Un
         if (store.bool("flip_stop", true)) FlipTry(store)
         Toggle(store.tr("تذكير قبل الصلاة", "Reminder before prayer"), store.tr("بدون صوت", "Without sound"), store.bool("before_on", true)) { store.set("before_on", it) }
         if (store.bool("before_on", true)) Card { Stepper(store.tr("قبل الصلاة بكم دقيقة", "Minutes before"), store.before, range = 1..90) { store.set("before", it) } }
-        Toggle(store.tr("كتم الأذان", "Mute adhan"), store.tr("يبقى إشعار بلا صوت", "A silent notice instead"), store.bool("muted", false)) {
-            store.set("muted", it)
-            if (it) context.stopService(Intent(context, AdhanService::class.java))
-        }
+        MuteAdhan(store)
         TryAdhan(store, next)
         Spacer(Modifier.height(4.dp))
     }

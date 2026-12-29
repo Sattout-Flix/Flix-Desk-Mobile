@@ -1,5 +1,6 @@
 package com.flix.deskmobile
 
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.job.JobInfo
 import android.app.job.JobParameters
@@ -11,12 +12,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageInstaller.SessionParams
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.flix.deskmobile.alerts.Alerts
+import com.flix.deskmobile.ui.New
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,12 +33,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
-/** A version as its release tells of it: latest.json, written by tools/release.js. The news are pairs of a title and a text. */
-class Release(val version: String, val size: Long, val sha256: String, private val news: JSONObject?) {
-    fun news(s: Store): List<Pair<String, String>> {
-        val all = news?.optJSONArray(s.tr("ar", "en")) ?: JSONArray()
-        return (0 until all.length()).mapNotNull { i -> all.optJSONArray(i)?.let { it.optString(0) to it.optString(1) } }
-    }
+/** A version as its release tells of it: latest.json, written by tools/release.js. [must]: the oldest version that may still be used, if it says so. */
+class Release(val version: String, val size: Long, val sha256: String, val must: String, private val news: JSONObject?) {
+    fun news(s: Store): List<New> = New.all(version, news?.optJSONArray(s.tr("ar", "en")) ?: JSONArray())
 }
 
 /**
@@ -43,7 +44,9 @@ class Release(val version: String, val size: Long, val sha256: String, private v
  * handed to Android, which in turn takes it only with the same signature. Nothing about the person or the phone is sent.
  */
 object Updates {
-    private const val EVERY = 12 * 3_600_000L
+    private const val HOUR = 3_600_000L
+    private const val EVERY = 12 * HOUR
+    private const val AWAY = HOUR / 2
     private const val MOST = 100L shl 20
     private const val JOB = 71
 
@@ -56,6 +59,7 @@ object Updates {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var tried = 0L
+    private val turn = Any()
 
     fun on(s: Store) = s.bool("update_on", true)
     val mine get() = BuildConfig.VERSION_NAME
@@ -70,12 +74,15 @@ object Updates {
 
     fun read(text: String): Release? = runCatching {
         val all = JSONObject(text)
-        Release(all.getString("version"), all.getLong("size"), all.getString("sha256"), all.optJSONObject("news"))
+        Release(all.getString("version"), all.getLong("size"), all.getString("sha256"), all.optString("must"), all.optJSONObject("news"))
     }.getOrNull()?.takeIf { number(it.version) != null && it.size in 1..MOST && it.sha256.matches(Regex("[0-9a-fA-F]{64}")) }
 
     /** The newest version it knows of, and the same if it is newer than this one. */
     fun last(s: Store) = read(s.string("update", ""))
     fun found(s: Store) = last(s)?.takeIf { newer(it.version, mine) }
+
+    /** This version is not to be used any more. Only ever with a newer one to go to. */
+    fun required(s: Store) = found(s)?.let { newer(it.must, mine) && !newer(it.must, it.version) } ?: false
 
     // ---------- Looking ----------
 
@@ -91,12 +98,48 @@ object Updates {
         }.onFailure { Log.w("FlixUpdate", "no job", it) }
     }
 
-    /** With the app open: only if it has been a while. */
-    fun glance(s: Store) {
+    /** When the app was last opened. Coming back after a while counts, turning the phone does not. */
+    var opening by mutableLongStateOf(0)
+        private set
+    private var left = -2 * AWAY
+
+    fun opened(anew: Boolean) { SystemClock.elapsedRealtime().let { if (anew || it - left > AWAY) { opening = it; left = it } } }
+    fun left() { left = SystemClock.elapsedRealtime() }
+
+    /** On opening, if the last answer is no longer fresh. Without a notification, as the app itself says it. Whoever wants to hear nothing is asked for only once a day, and told only of what is required. */
+    fun glance(s: Store) = synchronized(turn) {
+        // The look twice a day may be under way just now: then its answer is waited for, and will do.
         val now = System.currentTimeMillis()
         val since = now - s.prefs.getLong("update_at", 0)
-        if (on(s) && !busy && since !in 0 until EVERY && now - tried > 20 * 60_000) scope.launch { look(s) }
+        if (!busy && since !in 0 until (if (on(s)) HOUR else 24 * HOUR) && now - tried !in 0 until 5 * 60_000) look(s, quiet = true)
+        Unit
     }
+
+    // ---------- Telling ----------
+
+    /** To be offered over the first page: twice for each version, three days apart, and not on the same day as other news. */
+    fun due(s: Store): Boolean {
+        val new = found(s)?.takeIf { on(s) && s.chosen && !busy && !required(s) } ?: return false
+        val now = System.currentTimeMillis()
+        if (now - s.prefs.getLong("sheet_at", 0) in 0 until 24 * HOUR) return false
+        val (version, times) = s.string("update_offered", "").split(' ').let { it[0] to (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+        return version != new.version || times < 2 && now - s.prefs.getLong("sheet_at", 0) !in 0 until 3 * 24 * HOUR
+    }
+
+    fun offered(s: Store) {
+        val new = found(s)?.version ?: return
+        val times = s.string("update_offered", "").split(' ').let { if (it[0] == new) it.getOrNull(1)?.toIntOrNull() ?: 0 else 0 }
+        s.prefs.edit().putString("update_offered", "$new ${times + 1}").putLong("sheet_at", System.currentTimeMillis()).apply()
+        // The notice that says the same.
+        s.context.getSystemService(NotificationManager::class.java).cancel(6)
+    }
+
+    /** The app's pages stay closed until it is updated. What it does by itself, the adhan above all, goes on. */
+    fun closed(s: Store) = required(s) && s.prefs.getLong("update_pass", 0) - System.currentTimeMillis() !in 0..24 * HOUR
+
+    /** It was tried, and something was in the way that is not up to the person: nobody is kept from the Quran for that. */
+    val failed get() = step in setOf("net", "file", "disk", "blocked", "stuck")
+    fun pass(s: Store) { if (failed) s.prefs.edit().putLong("update_pass", System.currentTimeMillis() + 24 * HOUR).apply() }
 
     /** The person asks. */
     fun ask(s: Store) {
@@ -106,22 +149,22 @@ object Updates {
     }
 
     /** [quiet]: the person is on the page already, so there is no notification. */
-    fun look(s: Store, quiet: Boolean = false): Boolean = try {
+    fun look(s: Store, quiet: Boolean = false): Boolean = synchronized(turn) { try {
         tried = System.currentTimeMillis()
         val text = get("latest/download/latest.json") { words(it) }
         val new = read(text) ?: throw IOException("not a release")
         val tell = newer(new.version, mine) && s.string("update_told", "") != new.version
         s.prefs.edit().putString("update", text).putLong("update_at", System.currentTimeMillis()).apply { if (tell) putString("update_told", new.version) }.commit()
-        if (tell && !quiet) say(s, s.tr("يوجد تحديث جديد: \u200e${new.version}\u200e", "Update available: ${new.version}"), new, s.tr("المس لترى الجديد وتحدّث التطبيق", "Tap to see what is new"))
+        if (tell && !quiet) say(s, if (required(s)) s.tr("تحديث ضروري: \u200e${new.version}\u200e", "Required update: ${new.version}") else s.tr("يوجد تحديث جديد: \u200e${new.version}\u200e", "Update available: ${new.version}"), new, s.tr("المس لترى الجديد وتحدّث التطبيق", "Tap to see what is new"))
         true
     } catch (e: Exception) {
         Log.i("FlixUpdate", "no answer: $e")
         false
-    }
+    } }
 
     private fun say(s: Store, title: String, r: Release, otherwise: String, page: String = "update") {
         Alerts.channels(s.context)
-        Alerts.show(s.context, 6, Alerts.builder(s.context, "update", title, r.news(s).joinToString("\n") { "• ${it.first}" }.ifEmpty { otherwise }, page).build())
+        Alerts.show(s.context, 6, Alerts.builder(s.context, "update", title, r.news(s).joinToString("\n") { "• ${it.title}" }.ifEmpty { otherwise }, page).build())
     }
 
     private fun <T> get(path: String, take: (InputStream) -> T): T {
