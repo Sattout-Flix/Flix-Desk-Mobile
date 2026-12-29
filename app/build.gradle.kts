@@ -4,7 +4,7 @@ plugins {
 }
 
 // The one place where the version stands: tools/release.js writes it. Its number for Android follows from it.
-val version = "0.10.1"
+val version = "0.11.0"
 // Another place can be named to try updates out: -Pflix.releases=http://10.0.2.2:8123
 val releases = providers.gradleProperty("flix.releases").getOrElse("https://github.com/Sattout-Flix/Flix-Desk-Mobile/releases")
 

@@ -13,7 +13,7 @@
 |:---:|:---:|:---:|:---:|:---:|
 | 11 شكلًا، 41 طقمًا، 204 قطع | موسيقى وصلاة وطقس ومهام… | بأكثر من شكل وبألوانك | أو ملف صوت من هاتفك | نحو 11 ميغابايت |
 
-![الإصدار](https://img.shields.io/badge/Version-0.10.1-ff7a00?style=for-the-badge&labelColor=11141c)
+![الإصدار](https://img.shields.io/badge/Version-0.11.0-ff7a00?style=for-the-badge&labelColor=11141c)
 ![أندرويد 12 وأحدث](https://img.shields.io/badge/Android-12+-ff7a00?style=for-the-badge&labelColor=11141c)
 ![بدون إعلانات](https://img.shields.io/badge/Ads-none-ff7a00?style=for-the-badge&labelColor=11141c)
 [![الرخصة](https://img.shields.io/badge/License-GPL--3.0-ff7a00?style=for-the-badge&labelColor=11141c)](LICENSE)
@@ -79,6 +79,7 @@
 - **يفحص مرتين في اليوم** حين يكون الهاتف متصلًا بالإنترنت، ويخبرك عن كل نسخة مرة واحدة.
 - **لا يستعمل إلا الملف الكامل.** يجب أن يطابق حجمه وبصمته (SHA-256) ما كُتب في الإصدار، ولا يقبله أندرويد إلا بالتوقيع نفسه.
 - **إعداداتك تبقى.** ويصلك إشعار حين ينتهي، ومعه الجديد.
+- **الجديد أمامك.** عند أول فتح بعد التحديث يريك التطبيق ما تغيّر، وبلمسة تجرّبه.
 
 ويمكنك إيقافه من *الإعدادات ← التحديثات*.
 
@@ -130,7 +131,7 @@ powershell -ExecutionPolicy Bypass -File native\build.ps1
 | `tools` | إصدار النسخ الجديدة، وفحص المواقيت ونص القرآن وصفحاته |
 | `design` | الرسومات الأولى والأيقونات المقترحة |
 
-**نسخة جديدة:** `node tools/release.js version 0.10.1`، واكتب الجديد في الملف `news.json`، ثم `node tools/release.js build`، ثم commit، وأخيرًا `node tools/release.js publish`. ويصل الخبر إلى كل هاتف عليه التطبيق.
+**نسخة جديدة:** `node tools/release.js version 0.11.0`، واكتب الجديد في الملف `app/src/main/assets/news.json`، ثم `node tools/release.js build`، ثم commit، وأخيرًا `node tools/release.js publish`. ويصل الخبر إلى كل هاتف عليه التطبيق.
 
 `assembleEmulator` يصنع التطبيق نفسه للهاتف الافتراضي. النسخ موقّعة بمفتاح التجربة الخاص بالكمبيوتر الذي بُنيت عليه، فيجب أن يأتي التحديث من الكمبيوتر نفسه.
 

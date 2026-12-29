@@ -119,9 +119,9 @@ object Updates {
         false
     }
 
-    private fun say(s: Store, title: String, r: Release, otherwise: String) {
+    private fun say(s: Store, title: String, r: Release, otherwise: String, page: String = "update") {
         Alerts.channels(s.context)
-        Alerts.show(s.context, 6, Alerts.builder(s.context, "update", title, r.news(s).joinToString("\n") { "• ${it.first}" }.ifEmpty { otherwise }, "update").build())
+        Alerts.show(s.context, 6, Alerts.builder(s.context, "update", title, r.news(s).joinToString("\n") { "• ${it.first}" }.ifEmpty { otherwise }, page).build())
     }
 
     private fun <T> get(path: String, take: (InputStream) -> T): T {
@@ -246,9 +246,9 @@ object Updates {
     fun arrived(s: Store) {
         val from = s.string("update_from", "")
         if (from.isEmpty()) return
-        s.prefs.edit().remove("update_from").apply { if (newer(mine, from)) putString("update_new", mine) }.commit()
+        s.prefs.edit().remove("update_from").remove("update_new").apply { if (newer(mine, from) && !s.prefs.contains("news_read")) putString("news_read", from) }.commit()
         val r = last(s)?.takeIf { it.version == mine } ?: return
-        if (newer(mine, from)) say(s, s.tr("تم التحديث إلى \u200e$mine\u200e", "Updated to $mine"), r, s.tr("إعداداتك كما كانت", "Your settings are as they were"))
+        if (newer(mine, from)) say(s, s.tr("تم التحديث إلى \u200e$mine\u200e", "Updated to $mine"), r, s.tr("إعداداتك كما كانت", "Your settings are as they were"), "home")
     }
 }
 

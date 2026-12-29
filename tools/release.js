@@ -1,5 +1,5 @@
 // Puts out a new version, so that every phone with the app hears of it:
-//   node tools/release.js version 0.9.1   writes the number; then say what is new in news.json
+//   node tools/release.js version 0.9.1   writes the number; then say what is new in app/src/main/assets/news.json
 //   node tools/release.js build           builds it, and puts the files of the release into build/release
 //   node tools/release.js publish         puts them on GitHub. From then on people are told.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
@@ -8,6 +8,7 @@ const stop = text => { console.error(text); process.exit(1); };
 const run = (what, ...args) => execFileSync(what, args, { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] }).toString().trim();
 const gradle = at('app', 'build.gradle.kts'), place = /^val version = "([\d.]+)"/m, name = 'Flix-Desk.apk'; // Keeps this name: the versions on people's phones ask for it.
 const app = fs.readFileSync(at('app', 'src', 'main', 'res', 'values', 'strings.xml'), 'utf8').match(/name="app_name">([^<]+)</)[1];
+const written = ['app', 'src', 'main', 'assets', 'news.json']; // In the app too: it tells what is new when it is first opened.
 const [what, wanted = ''] = process.argv.slice(2), version = fs.readFileSync(gradle, 'utf8').match(place)[1];
 // Each part has two digits in the number that Android goes by.
 const number = v => v.split('.').reduce((all, part) => all * 100 + +part, 0), good = v => /^\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(v);
@@ -16,9 +17,9 @@ if (what === 'version') {
   if (!good(wanted)) stop('which version? such as 0.9.1');
   if (number(wanted) <= number(version)) stop(`${wanted} is not newer than ${version}`);
   fs.writeFileSync(gradle, fs.readFileSync(gradle, 'utf8').replace(place, `val version = "${wanted}"`));
-  console.log(`${wanted}. Now its news: news.json.`);
+  console.log(`${wanted}. Now its news: ${written.join('/')}.`);
 } else if (what === 'build') {
-  const news = JSON.parse(fs.readFileSync(at('news.json'), 'utf8'))[version];
+  const news = JSON.parse(fs.readFileSync(at(...written), 'utf8'))[version];
   if (!news?.ar?.length || !news.en?.length) stop(`news.json says nothing about ${version}`);
   // By its whole path, as this folder may have spaces in its name.
   const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin', 'java') : 'java';

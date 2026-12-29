@@ -26,6 +26,7 @@ class MainActivity : ComponentActivity() {
         // After a rotation the page that was open stays.
         asked.value = if (savedInstanceState == null) intent.getStringExtra("page") ?: "home" else ""
         val store = Store(this)
+        News.settle(store)
         setContent { App(store, asked) }
     }
 
@@ -77,8 +78,15 @@ private fun App(store: Store, asked: MutableState<String>) {
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
         GlassTheme(store, version) {
             val tabs = listOf("home", "quran", "adhkar", "more")
+            // After an update the first page tells what is new, once.
+            var news by rememberSaveable { mutableStateOf(false) }
+            val sounding = com.flix.deskmobile.alerts.AdhanService.sounding.value
+            LaunchedEffect(page, version, sounding) {
+                if (page == "home" && !sounding && !news && News.due(store)) { delay(300); news = true; News.shown(store) }
+            }
             val go: (String) -> Unit = {
-                if (it != page) {
+                if (it == "news") news = true
+                else if (it != page) {
                     kept.removeState(it)
                     trail = when {
                         it in tabs -> emptyList()
@@ -94,6 +102,8 @@ private fun App(store: Store, asked: MutableState<String>) {
             CompositionLocalProvider(LocalBack provides if (page in tabs) null else back) {
                 key(page) { kept.SaveableStateProvider(page) { Screen(store, version, page, go) } }
             }
+            SideEffect { News.open = news }
+            if (news) NewsSheet(store, { news = false }, go)
         }
     }
 }

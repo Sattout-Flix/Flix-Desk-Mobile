@@ -19,7 +19,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -101,12 +100,16 @@ fun AdhanPage(store: Store, version: Int, start: String = "", go: (String) -> Un
                 context.startActivity(Intent(android.provider.Settings.ACTION_SOUND_SETTINGS))
             })
         }
+        var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Prayer.entries.find { it.name == start }) }
+        val there = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+        val scope = rememberCoroutineScope()
+        Heading(store.tr("قوة صوت الأذان", "Loudness of the adhan"))
+        Loudness(store, version) { p -> open = p; scope.launch { kotlinx.coroutines.delay(150); there.bringIntoView() } }
+
         Heading(store.tr("صوت المؤذن", "Voice"))
         Voices(store)
 
         Heading(store.tr("لكل صلاة", "For each prayer"))
-        var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Prayer.entries.find { it.name == start }) }
-        val there = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
         LaunchedEffect(Unit) { if (open != null && open?.name == start) { kotlinx.coroutines.delay(150); there.bringIntoView() } }
         Column(Modifier.fillMaxWidth().glass(g, 30).padding(8.dp)) {
             Prayer.entries.forEach { p ->
@@ -116,7 +119,7 @@ fun AdhanPage(store: Store, version: Int, start: String = "", go: (String) -> Un
                         Spacer(Modifier.width(14.dp))
                         Text(store.label(p), Modifier.weight(1f), fontSize = 19.sp)
                         val alert = store.alert(p)
-                        Soft(alertName(store, alert) + store.adjust(p).let { if (it == 0) "" else store.tr(" · تعديل $it د", " · $it min") })
+                        Soft(alertName(store, alert) + (if (alert == Alert.ADHAN && store.volume(p) != 100) " · \u200e${store.volume(p)}%\u200e" else "") + store.adjust(p).let { if (it == 0) "" else store.tr(" · تعديل $it د", " · $it min") })
                         Spacer(Modifier.width(10.dp))
                         Glyph(alert.name, if (alert == Alert.SILENT) g.soft else g.gold, 20.dp)
                     }
@@ -152,7 +155,7 @@ fun AdhanPage(store: Store, version: Int, start: String = "", go: (String) -> Un
     }
 }
 
-/** One prayer's own voice and loudness. */
+/** One prayer's own voice. */
 @Composable
 private fun OwnSound(store: Store, p: Prayer) {
     val g = LocalGlass.current
@@ -163,30 +166,6 @@ private fun OwnSound(store: Store, p: Prayer) {
         Text(store.tr("صوت المؤذن", "Voice"), Modifier.weight(1f), fontSize = 17.sp)
         Text(adhanName(store, key), color = g.accentText, fontSize = 17.sp)
     }
-    var volume by remember(p, store.volume(p)) { mutableFloatStateOf(store.volume(p).toFloat()) }
-    val player = remember { MediaPlayer() }
-    val scope = rememberCoroutineScope()
-    var sample by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    DisposableEffect(Unit) { onDispose { player.release() } }
-    Text(store.tr("قوة الصوت: ${volume.toInt()}%", "Loudness: ${volume.toInt()}%"), fontSize = 17.sp)
-    // Letting go plays a few seconds at that loudness.
-    Slider(volume, { volume = it }, valueRange = 5f..100f, onValueChangeFinished = {
-        store.set("volume_${p.name}", volume.toInt())
-        sample?.cancel()
-        sample = scope.launch {
-            runCatching {
-                player.reset()
-                player.setAudioAttributes(ALARM)
-                player.setDataSource(context, Alerts.adhanUri(context, Alerts.adhanChoice(store, p)))
-                Alerts.strength(volume.toInt()).let { player.setVolume(it, it) }
-                player.prepare()
-                player.start()
-                kotlinx.coroutines.delay(5000)
-                player.reset()
-            }
-        }
-    })
-    Soft(store.tr("100% تعني قوة صوت المنبه في الهاتف", "100% is the phone's alarm volume"))
     Spacer(Modifier.height(6.dp))
     if (choosing) Sheet({ choosing = false }, stays = true) {
         Text(store.tr("صوت أذان ", "Voice for ") + store.label(p), fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -194,9 +173,6 @@ private fun OwnSound(store: Store, p: Prayer) {
         Voices(store, p)
     }
 }
-
-/** The adhan and its samples use the alarm sound, so a sample is as loud as the real one. */
-private val ALARM = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
 
 fun alertNote(store: Store, a: Alert) = when (a) {
     Alert.ADHAN -> store.tr("يؤذّن بصوت حتى لو كان الهاتف صامتًا", "Sounds even when the phone is on silent")

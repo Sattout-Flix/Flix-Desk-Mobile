@@ -9,42 +9,38 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.flix.deskmobile.Release
 import com.flix.deskmobile.Store
 import com.flix.deskmobile.Updates
 
-/** A version number stays as it is within Arabic. */
-private fun plain(version: String) = "\u200e$version\u200e"
-
-/** On the first page: there is a new version, or, once after an update, what came with it. */
+/** On the first page: there is a new version, or some of the news are still waiting. */
 @Composable
 fun UpdateNote(store: Store, version: Int, go: (String) -> Unit) {
     val new = remember(version) { Updates.found(store) }
-    val came = remember(version) { store.string("update_new", "") == Updates.mine }
-    if (new == null && !came) return
-    Card(lit = true, onClick = { go("update") }) {
+    val rest = remember(version, News.open) { News.rest(store) }
+    if (new == null && !rest) return
+    Card(lit = true, onClick = { go(if (new != null) "update" else "news") }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Glyph("update", LocalGlass.current.gold, 30.dp)
             Column {
-                Text(if (new != null) store.tr("يوجد تحديث جديد: ${plain(new.version)}", "Update available: ${new.version}") else store.tr("تم التحديث إلى ${plain(Updates.mine)}", "Updated to ${Updates.mine}"),
+                Text(if (new != null) store.tr("يوجد تحديث جديد: ${plain(new.version)}", "Update available: ${new.version}") else store.tr("تابع بقية الجديد", "See the rest of what is new"),
                     fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Soft(if (new != null) store.tr("المس لترى الجديد وتحدّث التطبيق", "Tap to see what is new, and update") else store.tr("المس لترى الجديد", "Tap to see what is new"))
+                Soft(if (new != null) store.tr("المس لترى الجديد وتحدّث التطبيق", "Tap to see what is new, and update") else store.tr("في النسخة ${plain(Updates.mine)}", "In version ${Updates.mine}"))
             }
         }
     }
 }
 
 @Composable
-private fun News(store: Store, release: Release) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    release.news(store).forEach { (title, text) ->
+private fun Told(all: List<Pair<String, String>>) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    all.forEach { (title, text) ->
         Column {
             Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             if (text.isNotEmpty()) Soft(text)
@@ -53,15 +49,14 @@ private fun News(store: Store, release: Release) = Column(verticalArrangement = 
 }
 
 @Composable
-fun UpdatePage(store: Store, version: Int) {
+fun UpdatePage(store: Store, version: Int, go: (String) -> Unit) {
     val g = LocalGlass.current
     val context = androidx.compose.ui.platform.LocalContext.current
-    val last = remember(version) { Updates.last(store) }
     val new = remember(version) { Updates.found(store) }
     val step = Updates.step
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { Updates.allowed(store) }
-    // Seen: the first page need not say it any more.
-    androidx.compose.runtime.LaunchedEffect(Unit) { if (store.prefs.contains("update_new")) store.prefs.edit().remove("update_new").apply() }
+    // They all stand here too, so the first page need not say it any more.
+    LaunchedEffect(Unit) { News.read(store) }
 
     Title(store.tr("التحديثات", "Updates"))
     if (new != null) Card(lit = true) {
@@ -74,7 +69,7 @@ fun UpdatePage(store: Store, version: Int) {
             }
         }
         Spacer(Modifier.height(14.dp))
-        News(store, new)
+        Told(new.news(store))
         Spacer(Modifier.height(14.dp))
         when (step) {
             "load", "end" -> {
@@ -111,14 +106,27 @@ fun UpdatePage(store: Store, version: Int) {
         Spacer(Modifier.height(12.dp))
         Row { Chip(store.tr("ابحث عن تحديث", "Look for an update"), false) { Updates.ask(store) } }
     }
-    if (new == null && last != null && last.version == Updates.mine && last.news(store).isNotEmpty()) {
-        Heading(store.tr("الجديد في هذه النسخة", "What is new in this version"))
-        Card { News(store, last) }
-    }
     Toggle(store.tr("أخبرني عند وجود تحديث", "Tell me about updates"), store.tr("يفحص مرتين في اليوم. ولا ينزّل شيئًا قبل أن تضغط.", "It looks twice a day. Nothing is downloaded before you press the button."), Updates.on(store)) {
         store.set("update_on", it); Updates.plan(store)
     }
     Soft(store.tr("يتصل الفحص بـ github.com فقط، ولا يُرسل شيء عنك. وتبقى إعداداتك كما هي بعد التحديث.", "It only asks github.com, and sends nothing about you. Your settings stay as they are after an update."))
+
+    val versions = remember { News.versions(store) }
+    var open by rememberSaveable { mutableStateOf("") }
+    if (new == null) News.of(store, Updates.mine).takeIf { it.isNotEmpty() }?.let { all ->
+        Heading(store.tr("الجديد في هذه النسخة", "What is new in this version"))
+        all.forEach { one -> NewItem(store, one) { go(it.page) } }
+    }
+    (versions - Updates.mine).takeIf { it.isNotEmpty() }?.let { older ->
+        Heading(store.tr("النسخ السابقة", "Earlier versions"))
+        older.forEach { v ->
+            Card(onClick = { open = if (open == v) "" else v }) {
+                Text(store.tr("النسخة ${plain(v)}", "Version $v"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                val all = News.of(store, v)
+                if (open != v) Soft(all.joinToString(store.tr("، ", ", ")) { it.title }) else { Spacer(Modifier.height(10.dp)); Told(all.map { it.title to it.text }) }
+            }
+        }
+    }
 }
 
 private fun trouble(store: Store, step: String): String? = when (step) {

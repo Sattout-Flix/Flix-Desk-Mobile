@@ -11,7 +11,7 @@
 |:---:|:---:|:---:|:---:|:---:|
 | 11 looks, 41 outfits, 204 pieces | music, prayers, weather, tasks… | in several styles, with your colours | or a sound file of your own | about 11 MB |
 
-![Version](https://img.shields.io/badge/Version-0.10.1-ff7a00?style=for-the-badge&labelColor=11141c)
+![Version](https://img.shields.io/badge/Version-0.11.0-ff7a00?style=for-the-badge&labelColor=11141c)
 ![Android 12 and newer](https://img.shields.io/badge/Android-12+-ff7a00?style=for-the-badge&labelColor=11141c)
 ![No ads](https://img.shields.io/badge/Ads-none-ff7a00?style=for-the-badge&labelColor=11141c)
 [![License](https://img.shields.io/badge/License-GPL--3.0-ff7a00?style=for-the-badge&labelColor=11141c)](LICENSE)
@@ -77,6 +77,7 @@ When there is a new version you get a notification, and a card on the first page
 - **It looks twice a day**, when the phone is connected anyway, and tells you of each version once.
 - **Only a whole file is used.** Its size and SHA-256 have to match what the release says, and Android takes it only with the same signature.
 - **Your settings stay.** A notification tells you when it is done, and what is new.
+- **What is new, right there.** The first time you open the app after an update it shows what changed, and one touch takes you to it.
 
 You can switch it off under *Settings → Updates*.
 
@@ -120,7 +121,7 @@ powershell -ExecutionPolicy Bypass -File native\build.ps1
 | `tools` | Puts out new versions; checks of the prayer times and of the Quran's text and pages |
 | `design` | The first sketches and the icons to choose from |
 
-**A new release:** `node tools/release.js version 0.10.1`, write what is new in `news.json`, then `node tools/release.js build`, commit, and `node tools/release.js publish`. Every phone with the app hears of it.
+**A new release:** `node tools/release.js version 0.11.0`, write what is new in `app/src/main/assets/news.json`, then `node tools/release.js build`, commit, and `node tools/release.js publish`. Every phone with the app hears of it.
 
 `assembleEmulator` makes the same app for the emulator. The builds are signed with the debug key of the computer they are made on, so an update has to come from the same one.
 

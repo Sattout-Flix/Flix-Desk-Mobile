@@ -1,0 +1,58 @@
+{
+  "0.11.0": {
+    "ar": [
+      ["قوة الصوت لكل أذان", "شريط لكل صلاة في صفحة الأذان. اجعل الفجر أهدأ من الظهر مثلًا، واسمعه فورًا.", "ADHAN", "adhan"],
+      ["الجديد أمامك", "بعد كل تحديث يخبرك التطبيق بما تغيّر، وبلمسة تصل إليه.", "update"]
+    ],
+    "en": [
+      ["Loudness for each adhan", "A slider for each prayer on the adhan page. Make Fajr quieter than Dhuhr, say, and hear it at once.", "ADHAN", "adhan"],
+      ["What is new, right here", "After an update the app tells you what changed, and one touch takes you there.", "update"]
+    ]
+  },
+  "0.10.1": {
+    "ar": [
+      ["حجم خط القرآن", "زرّان أعلى القراءة لتكبير الخط وتصغيره، أو قرّب إصبعين على الصفحة وأبعدهما. وبلمسة تعود الصفحة كاملة على الشاشة.", "quran", "quran"],
+      ["جدول لطرق الحساب", "كل طريقة في صف، وتحت كل صلاة وقتها اليوم، وطريقتك مميزة بينها. فتقارنها بجدول مسجدك بنظرة واحدة.", "mosque", "sources"]
+    ],
+    "en": [
+      ["The size of the Quran's text", "Two buttons above the text make it larger or smaller, or pinch the page with two fingers. One touch brings the whole page back.", "quran", "quran"],
+      ["A table of the methods", "One row for each method, today's times under each prayer, and yours standing out. Compare them with your mosque's at a glance.", "mosque", "sources"]
+    ]
+  },
+  "0.10.0": {
+    "ar": [
+      ["القرآن بصفحات المصحف", "اقلب الصفحات كما في المصحف. والختمة صارت بالصفحات: اختر كم صفحة في اليوم، واقرأها دفعة واحدة أو بضع صفحات كل ساعة. المس الآية التي تتوقف عندها فيُحفظ مكانك.", "quran", "quran"],
+      ["أكثر من مصدر للمواقيت", "حساب على الهاتف بعشرين طريقة، أو من الإنترنت، أو جدول مسجدك من ملف. وترى أوقات اليوم بكل طريقة لتختار الأقرب إلى مسجدك. وعند السفر تتغيّر المدينة وحدها إن أردت.", "mosque", "sources"],
+      ["الأذان", "خمسة أشكال لشاشة الأذان، ويوحي كل منها بوقت الصلاة، أو إشعار فقط. ويُسمع من السماعات إن كانت موصولة، وقلب الهاتف يوقفه بسهولة أكبر.", "ADHAN", "screen"],
+      ["نوتشي", "رتّب صفحاته بالسحب، حتى من نوتشي نفسه. واختر لونه وشفافيته ومكانه وعرضه وطوله وهو مغلق. وله الآن إعدادات للأذان.", "notch", "notch"],
+      ["الويدجت", "أشكال جديدة، وصور توضّحها في قائمة ويدجت الهاتف. ولكل نسخة لغتها ولونها وحجم خطها.", "widget", "widgets"],
+      ["اسم جديد وأيقونة جديدة", "صار اسم التطبيق «أوّاب»، وأيقونته هلال في وسطه كاميرا. وإعداداتك تبقى كما هي.", "look"],
+      ["بلا إشعار دائم", "إشعار مشمش ونوتشي اختفى إن كان لنوتشي إذن الوصول إلى الإشعارات.", "settings", "notch"]
+    ],
+    "en": [
+      ["The Quran by the pages of the mushaf", "Turn the pages as in the book. The khatma counts pages too: choose how many a day, and read them at once or a few every hour. Touch the verse you stop at and your place is kept.", "quran", "quran"],
+      ["More than one source for the prayer times", "Worked out on the phone in 20 methods, from the internet, or your mosque's timetable from a file. See today's times by every method and choose the nearest to your mosque's. On a journey the city changes by itself, if you like.", "mosque", "sources"],
+      ["The adhan", "Five looks for its screen, each telling the time of day, or only a notice. It plays through your headphones when they are in, and turning the phone over stops it more readily.", "ADHAN", "screen"],
+      ["Notchi", "Drag its pages into order, in Notchi itself too. Choose its colour, transparency, place, width and height while closed. It has settings for the adhan now.", "notch", "notch"],
+      ["The widgets", "New styles, and pictures of them in the phone's own list. Every copy can have its own language, colour and text size.", "widget", "widgets"],
+      ["A new name and a new icon", "The app is called أوّاب (Awwab) now, and its icon is a crescent around a camera. Your settings stay.", "look"],
+      ["No standing notice", "The notice of Mishmish and Notchi is gone where Notchi may read notifications.", "settings", "notch"]
+    ]
+  },
+  "0.9.1": {
+    "ar": [
+      ["مشمش يظهر مع توفير الطاقة", "كان يغيب ما دام توفير الطاقة يعمل، دون أن يقول لماذا. الآن يبقى ويهدأ، وصفحته تخبرك إن غاب ومتى يعود.", "friend", "friend"]
+    ],
+    "en": [
+      ["Mishmish comes while the phone saves power", "He used to stay away then without saying why. Now he is there, only calmer, and his page tells you when he is out and when he is back.", "friend", "friend"]
+    ]
+  },
+  "0.9.0": {
+    "ar": [
+      ["التطبيق يخبرك بالتحديثات", "حين تصدر نسخة جديدة يصلك إشعار، وبضغطة واحدة تُنزَّل وتُثبَّت. إعداداتك تبقى كما هي."]
+    ],
+    "en": [
+      ["The app tells you about updates", "When there is a new version you get a notification, and one press downloads and installs it. Your settings stay as they are."]
+    ]
+  }
+}

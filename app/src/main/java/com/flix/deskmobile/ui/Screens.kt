@@ -48,7 +48,7 @@ fun Screen(store: Store, version: Int, page: String, go: (String) -> Unit) {
                     page == "settings" -> Page { Settings(store, version, go) }
                     page == "sources" -> rememberScrollState().let { Page(it) { SourcesPage(store, version, it, go) } }
                     page == "screen" -> Page { AdhanLookPage(store, version) }
-                    page == "update" -> Page { UpdatePage(store, version) }
+                    page == "update" -> Page { UpdatePage(store, version, go) }
                     page == "look" -> Page { LookPage(store) }
                     page == "notch" -> NotchSettings(store, version, go)
                     page == "friend" -> FriendSettings(store, version)
